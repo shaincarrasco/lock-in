@@ -225,7 +225,7 @@ function Live({ session }: { session: Session }) {
               className="flex min-h-0 flex-1 flex-col px-5"
             >
               <div className="flex items-start justify-between gap-2 pt-1">
-                <h1 className="wide text-head font-extrabold">{ex.name}</h1>
+                <h1 className="wide pt-1 text-head font-extrabold short:pt-2 short:text-title">{ex.name}</h1>
                 <button
                   type="button"
                   onClick={() => setSheet('swap')}
@@ -236,14 +236,14 @@ function Live({ session }: { session: Session }) {
                 </button>
               </div>
               <div className="flex min-h-0 flex-1 items-stretch gap-3">
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 pb-2">
+                <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 pb-2 short:gap-1.5">
                   <div>
                     <button
                       type="button"
                       onClick={() => setSheet('weight')}
                       className="tap flex items-baseline gap-2 rounded-control text-left"
                     >
-                      <span className="wide text-hero font-extrabold">
+                      <span className="wide text-hero font-extrabold short:text-[2.75rem] short:leading-none">
                         <Num value={entry.weight} digits={1} />
                       </span>
                       <span className="text-sub font-semibold text-ink-2">
@@ -251,7 +251,7 @@ function Live({ session }: { session: Session }) {
                         <span className="sr-only">, change the weight</span>
                       </span>
                     </button>
-                    <div className="mt-2 flex gap-2">
+                    <div className="mt-2 flex gap-2 short:mt-1">
                       <IconButton label={`${ex.step} lb less`} onClick={() => change(-ex.step)} disabled={entry.weight <= 0}>
                         <Minus size={20} />
                       </IconButton>
@@ -267,10 +267,10 @@ function Live({ session }: { session: Session }) {
                         {setsText(last.sets)}
                       </>
                     ) : (
-                      <>First time. Set a weight you could lift a few extra reps with.</>
+                      <>First time. Pick a weight you could lift a few extra times.</>
                     )}
                   </p>
-                  <p className="text-sub text-ink-2 [@media(max-height:760px)]:hidden">{ex.cue}</p>
+                  <p className="text-sub text-ink-2 short:hidden">{ex.cue}</p>
                 </div>
                 <button
                   type="button"

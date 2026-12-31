@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { ImportError, mergeSchedule, read, type Incoming } from '../../lib/transfer.ts'
 import { replaceState, setState } from '../../lib/store.ts'
@@ -20,6 +20,10 @@ function Body({ onClose, initial }: { onClose: () => void; initial: string }) {
       setError(e instanceof ImportError ? e.message : 'That could not be read.')
     }
   }
+  // A setup link already carries its code, so go straight to what is in it.
+  useEffect(() => {
+    if (initial) read(initial).then(setFound, () => setError('That setup link is cut off. Copy the whole link and try again.'))
+  }, [initial])
   const apply = () => {
     if (!found) return
     if (found.kind === 'backup') replaceState(found.state)

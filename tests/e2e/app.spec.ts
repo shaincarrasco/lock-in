@@ -172,7 +172,6 @@ test('a setup link fills the calendar and leaves the address clean', async ({ pa
   })
   await page.clock.install({ time: NOW })
   await page.goto(`#setup=${code}`)
-  await page.getByRole('button', { name: 'Read the code' }).click()
   await page.getByRole('button', { name: 'Add them' }).click()
   await expect(page.getByRole('button', { name: /Chemistry/ })).toBeVisible()
   expect(page.url()).not.toContain('setup')
@@ -253,4 +252,19 @@ test('everything copies as a code that reads back', async ({ page, context }) =>
   await page.getByLabel('Paste a code').fill(code)
   await page.getByRole('button', { name: 'Read the code' }).click()
   await expect(page.getByText(/full backup/)).toBeVisible()
+})
+
+test('the workout screen fits inside Safari on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 640 })
+  await open(page)
+  await page.getByRole('button', { name: 'Start' }).click()
+  const box = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!
+  const name = await box(page.getByRole('heading', { level: 1 }))
+  const weight = await box(page.getByRole('button', { name: /change the weight/ }))
+  const more = await box(page.getByRole('button', { name: /lb more/ }))
+  const sets = await box(page.getByRole('list', { name: 'Sets' }))
+  const save = await box(page.getByRole('button', { name: /^Did/ }))
+  expect(weight.y).toBeGreaterThanOrEqual(name.y + name.height - 1)
+  expect(more.y + more.height).toBeLessThanOrEqual(sets.y)
+  expect(save.y + save.height).toBeLessThanOrEqual(640)
 })

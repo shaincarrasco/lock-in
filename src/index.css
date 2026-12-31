@@ -40,6 +40,9 @@
   --muscle-also: #41658f;
   --shadow: 0 8px 28px rgb(0 0 0 / 0.4);
 }
+/* A phone inside Safari's bars, or a small phone. */
+@custom-variant short (@media (max-height: 760px));
+
 @theme inline {
   --color-*: initial;
   --color-bg: var(--bg);
