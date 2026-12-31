@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { emptyState, readState, type DayLog, type State } from './schema.ts'
 import { setOwnMoves } from '../data/exercises.ts'
+import { setOwnGyms } from '../data/gyms.ts'
 import { setUnits } from './units.ts'
 import type { Day } from './dates.ts'
 
@@ -43,6 +44,7 @@ function load(): State {
 function ready(s: State): State {
   setUnits(s.look.units)
   setOwnMoves(s.moves)
+  setOwnGyms(s.gyms)
   return s
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { GYMS } from '../../data/gyms.ts'
+import { allGyms } from '../../data/gyms.ts'
 import { FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { editEvent, removeEvent, repeatWeekly, type Scope } from '../../lib/calendar.ts'
 import { addDays, fromMin, toMin } from '../../lib/dates.ts'
@@ -100,7 +100,7 @@ export function EventSheet({ initial, onClose }: { initial: CalendarEvent | Draf
               options={FOCUSES.map((f) => ({ value: f, label: FOCUS_INFO[f].name }))}
             />
             <Select label="Gym" value={where} onChange={(e) => setWhere(e.target.value)}>
-              {GYMS.map((g) => (
+              {allGyms().map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.short}
                 </option>

@@ -20,6 +20,8 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 **Calendar.** Classes, workouts and everything else. Move one, or that one and all later ones.
 
+**Any gym.** Add yours, say what it has, and every workout fits it. Four Chicago gyms are already looked up.
+
 **At home.** Cannot make the gym? The same muscles with bars, one dumbbell, or nothing.
 
 **Sore?** Tap where it hurts for a few easy moves. If today would train it, the app offers a day that does not.

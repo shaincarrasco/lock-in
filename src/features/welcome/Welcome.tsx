@@ -22,6 +22,7 @@ export function Welcome() {
   const [typed, setTyped] = useState('')
   const [body, setBody] = useState<Draft['body']>(null)
   const [weight, setWeight] = useState(() => getState().days[today()]?.weight ?? null)
+  const [set, setSet] = useState({ place: false, days: false })
   const [kcal, setKcal] = useState<number | null>(null)
   const saved = useStore((s) => s.profile)
   const d: Draft = { name: '', born: null, height: null, activity: null, goal: null, ...saved, body, weight }
@@ -35,8 +36,12 @@ export function Welcome() {
   const plan = full && body && weight ? targets(full, body, weight) : null
   const mine = plan && kcal !== null ? { ...plan, ...split(kcal, plan.protein) } : plan
 
-  const answer = (change: Partial<Draft> & { kcal?: number }) => {
-    const { body: b, weight: w, kcal: k, ...rest } = change
+  const answer = (change: Partial<Draft> & { kcal?: number; place?: true; days?: true }) => {
+    const { body: b, weight: w, kcal: k, place, days, ...rest } = change
+    if (place || days) {
+      setSet((x) => ({ place: x.place || !!place, days: x.days || !!days }))
+      return to('hub', -1)
+    }
     setKcal(k ?? null)
     if (b) {
       setBody(b)
@@ -86,7 +91,16 @@ export function Welcome() {
       case 'code':
         return <RecoveryCode code={code} onDone={returning ? finish : () => to('hub')} />
       case 'hub':
-        return <Hub d={d} plan={mine} onPick={(q) => to(q)} onDone={finish} {...(!hasAccount() && { onBack: () => to('cover', -1) })} />
+        return (
+          <Hub
+            d={d}
+            plan={mine}
+            set={set}
+            onPick={(q) => to(q)}
+            onDone={finish}
+            {...(!hasAccount() && { onBack: () => to('cover', -1) })}
+          />
+        )
       default:
         return <Question ask={step} d={d} plan={mine} onAnswer={answer} onBack={() => to('hub', -1)} />
     }

@@ -23,6 +23,7 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/lib/nags.ts` decides what is missing right now. Anything new that can be logged gets a rule there and a `log-<id>` spot on Today.
 - Two modes, `state.mode`. Simple (the default) shows one thing at a time, with every other open thing one tap away in any order: `src/lib/now.ts` picks it, `today/NowCard.tsx` shows it. Full is one scroll that logs it all (`today/Full.tsx`). A new feature earns a place in Simple only if most people need it most days.
 - Today opens on today. History is the week strip on top; every part of Today takes a `day`.
+- `src/data/gyms.ts` has built-in gyms. People add their own in `state.gyms`; use `allGyms()` to list and `gymById()` to look up.
 - `src/data/home-exercises.ts` is training without a gym. Gyms with `home: true` show up under "Do it at home".
 - `src/data/recovery.ts` holds what helps each sore spot, with sources.
 - `src/features/welcome` is a list of optional questions, never a forced order, and every phone, PIN and recovery code screen. `src/lib/targets.ts` works out calories, with sources.

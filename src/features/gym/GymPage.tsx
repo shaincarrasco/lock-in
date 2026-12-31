@@ -49,7 +49,9 @@ export function GymPage() {
         : 'Today'
       : plan.focus
         ? `Today is ${FOCUS_INFO[plan.focus].name.toLowerCase()} day`
-        : 'Rest day. This is what you did longest ago.'
+        : recent.length
+          ? 'Rest day. This is what you did longest ago.'
+          : 'Rest day, but it is ready if you are.'
 
   return (
     <Page
@@ -96,6 +98,7 @@ export function GymPage() {
             <div className="flex items-stretch gap-2 p-4">
               <div className="flex min-w-0 flex-1 flex-col">
                 <h2 className="wide text-large font-extrabold">{FOCUS_INFO[focus].name}</h2>
+                <p className="mt-1 text-sub">{FOCUS_INFO[focus].muscles}</p>
                 <p className="mt-1 text-sub text-ink-2">{line}</p>
               </div>
               <BodyMap {...muscles} side="front" className="h-44 shrink-0" />

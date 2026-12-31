@@ -109,6 +109,13 @@ export const OwnMoveSchema = z.object({
   load: z.enum(['total', 'each hand', 'added']),
   gone: z.boolean().optional(),
 })
+/** Gyms someone added. A removed one is only marked, so old workouts still know its name. */
+export const OwnGymSchema = z.object({
+  id,
+  name: text(40, 1),
+  from: z.enum(['full', 'dumbbells', 'nothing']),
+  gone: z.boolean().optional(),
+})
 /** What pushes someone: how it talks to them, and why they are doing this, in their own words. */
 export const DriveSchema = z.object({ tone: z.enum(['kind', 'straight', 'hard', 'off']), why: text(160) })
 export const LookSchema = z.object({
@@ -162,6 +169,7 @@ export const StateSchema = z.object({
   /** Sections left out of the app bar. */
   tabsOff: z.array(text(20)),
   moves: z.array(OwnMoveSchema),
+  gyms: z.array(OwnGymSchema),
   drive: DriveSchema,
   /** Set while Instagram and TikTok wait for the workout. `key` is the private part of the link the iPhone asks. */
   gate: z.object({ key: text(80, 20) }).nullable(),
@@ -184,13 +192,13 @@ export const emptyState = (): State => ({
   version: 1,
   welcomed: false,
   profile: null,
-  gym: 'depaul-loop',
+  gym: 'full-gym',
   body: 'male',
   theme: 'dark',
   mode: 'simple',
   goals: { kcal: 2400, protein: 160, carbs: 260, fat: 75, water: 100, sleep: 8 },
   checks: {},
-  week: ['push', 'pull', 'legs', 'push', 'pull', 'legs', null],
+  week: ['push', null, 'pull', null, 'legs', null, null],
   sessions: [],
   active: null,
   restUntil: null,
@@ -213,6 +221,7 @@ export const emptyState = (): State => ({
   parts: { order: [], off: [] },
   tabsOff: [],
   moves: [],
+  gyms: [],
   drive: { tone: 'straight', why: '' },
   gate: null,
   backedUpAt: null,

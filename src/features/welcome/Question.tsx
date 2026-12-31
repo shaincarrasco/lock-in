@@ -8,12 +8,32 @@ import { Field, Note } from '../../ui/kit.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Choices, Shell } from './Shell.tsx'
 
-export type Ask = 'name' | 'body' | 'age' | 'height' | 'weight' | 'activity' | 'goal' | 'target'
+export type Ask = 'name' | 'body' | 'age' | 'height' | 'weight' | 'activity' | 'goal' | 'target' | 'place' | 'days'
 export type Draft = Profile & { body: State['body'] | null; weight: number | null }
 
 const BODY = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
+] as const
+const PLACES = [
+  { value: 'full-gym', label: 'A gym', detail: 'Racks, cables, machines' },
+  { value: 'dumbbells-only', label: 'With dumbbells', detail: 'At home or in a small gym' },
+  { value: 'home-floor', label: 'No equipment', detail: 'Just the floor and a chair' },
+] as const
+/** Which day trains what, Monday first. */
+export const WEEKS = {
+  '0': [null, null, null, null, null, null, null],
+  '3': ['push', null, 'pull', null, 'legs', null, null],
+  '4': ['push', 'pull', null, 'legs', 'push', null, null],
+  '5': ['push', 'pull', 'legs', null, 'push', 'pull', null],
+  '6': ['push', 'pull', 'legs', 'push', 'pull', 'legs', null],
+} as const
+const DAYS = [
+  { value: '3', label: '3', detail: 'A good place to start' },
+  { value: '4', label: '4' },
+  { value: '5', label: '5' },
+  { value: '6', label: '6' },
+  { value: '0', label: 'None for now' },
 ] as const
 const everyFoot = (v: number) => `${v / 12} ft`
 
@@ -21,7 +41,7 @@ type Props = {
   ask: Ask
   d: Draft
   plan: Targets | null
-  onAnswer: (change: Partial<Draft> & { kcal?: number }) => void
+  onAnswer: (change: Partial<Draft> & { kcal?: number; place?: true; days?: true }) => void
   onBack: () => void
 }
 
@@ -46,6 +66,34 @@ export function Question(p: Props) {
     return (
       <Shell title="What do you want?" next={null} onBack={onBack}>
         <Choices label="Goal" options={GOAL} value={d.goal} onPick={(goal) => onAnswer({ goal })} />
+      </Shell>
+    )
+  if (ask === 'place')
+    return (
+      <Shell title="Where do you train?" text="Change it any time, or add your own gym later." next={null} onBack={onBack}>
+        <Choices
+          label="Where you train"
+          options={PLACES}
+          value={null}
+          onPick={(gym) => {
+            setState(() => ({ gym }))
+            onAnswer({ place: true })
+          }}
+        />
+      </Shell>
+    )
+  if (ask === 'days')
+    return (
+      <Shell title="How many workouts a week?" text="Pick what you can keep up, not your best week." next={null} onBack={onBack}>
+        <Choices
+          label="Workouts a week"
+          options={DAYS}
+          value={null}
+          onPick={(n) => {
+            setState(() => ({ week: [...WEEKS[n]] }))
+            onAnswer({ days: true })
+          }}
+        />
       </Shell>
     )
   return <Turn {...p} ask={ask} />

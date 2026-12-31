@@ -10,7 +10,7 @@ export type Seen = Record<string, string>
 
 /** Belongs to this phone, not to the person. */
 const HERE = new Set<string>(['version', 'welcomed', 'nag', 'backedUpAt'])
-const LISTS = ['sessions', 'foods', 'saved', 'habits', 'courses', 'studied', 'tasks', 'events', 'moves'] as const
+const LISTS = ['sessions', 'foods', 'saved', 'habits', 'courses', 'studied', 'tasks', 'events', 'moves', 'gyms'] as const
 const isList = (k: string): k is (typeof LISTS)[number] => (LISTS as readonly string[]).includes(k)
 const SEP = '\u0000'
 

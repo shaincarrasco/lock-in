@@ -131,13 +131,14 @@ export function CalendarPage() {
         <Timeline list={list} isToday={day === today} onOpen={setEdit} onAdd={(start) => setEdit({ date: day, start })} />
       ) : (
         <div className="rounded-card bg-surface px-5 py-7 text-center">
-          <p className="text-ink-2">
-            {events.length ? 'Nothing planned.' : 'Bring in your classes and workouts, or add your first event.'}
-          </p>
+          <p className="text-ink-2">{events.length ? 'Nothing planned.' : 'Classes, workouts, plans. They all show up on Today.'}</p>
           {!events.length && (
-            <Button className="mt-4" onClick={() => setImporting(true)}>
-              Import a schedule
-            </Button>
+            <div className="mx-auto mt-4 flex max-w-60 flex-col gap-1">
+              <Button onClick={() => setEdit({ date: day, start: '12:00' })}>Add something</Button>
+              <Button look="plain" onClick={() => setImporting(true)}>
+                Import a schedule
+              </Button>
+            </div>
           )}
         </div>
       )}

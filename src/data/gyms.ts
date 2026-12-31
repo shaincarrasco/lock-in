@@ -49,7 +49,22 @@ const has = (yes: Equipment[], likely: Equipment[]): Record<Equipment, Status> =
     Status
   >
 
+const plain = (g: Pick<Gym, 'id' | 'name' | 'address' | 'found' | 'equipment'>): Gym => ({
+  ...g,
+  short: g.name,
+  hours: 'Any time',
+  source: null,
+})
+const EVERYTHING = ALL_EQUIPMENT.filter((e) => e !== 'dumbbell')
+
 export const GYMS: Gym[] = [
+  plain({
+    id: 'full-gym',
+    name: 'A regular gym',
+    address: 'Racks, cables, machines and dumbbells',
+    found: 'What most gyms have. Turn off anything yours does not.',
+    equipment: has(EVERYTHING, []),
+  }),
   {
     id: 'depaul-loop',
     name: 'DePaul Loop Fitness Center',
@@ -188,7 +203,27 @@ export const GYMS: Gym[] = [
 
 export const HOMES = GYMS.filter((g) => g.home)
 
-export const gymById = (id: string): Gym => GYMS.find((g) => g.id === id) ?? GYMS[0]!
+/** Gyms people added themselves. The store fills this in whenever they change. */
+export type OwnGym = { id: string; name: string; from: 'full' | 'dumbbells' | 'nothing'; gone?: boolean | undefined }
+let own: Gym[] = []
+let gone = new Set<string>()
+export function setOwnGyms(list: OwnGym[]): void {
+  own = list.map((g) =>
+    plain({
+      id: g.id,
+      name: g.name,
+      address: 'Your gym',
+      found: 'Turn on what it has. Your workouts change to match.',
+      equipment: has(g.from === 'full' ? EVERYTHING : g.from === 'dumbbells' ? ['dumbbells', 'bench'] : [], []),
+    }),
+  )
+  gone = new Set(list.filter((g) => g.gone).map((g) => g.id))
+}
+/** The ones to pick from: their own first. A removed gym only lives on in old workouts. */
+export const allGyms = (): Gym[] => [...own.filter((g) => !gone.has(g.id)), ...GYMS]
+export const isOwn = (id: string): boolean => own.some((g) => g.id === id)
+
+export const gymById = (id: string): Gym => own.find((g) => g.id === id) ?? GYMS.find((g) => g.id === id) ?? GYMS[0]!
 
 export type EquipmentChecks = Record<string, Partial<Record<Equipment, boolean>>>
 

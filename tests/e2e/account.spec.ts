@@ -29,7 +29,7 @@ async function server() {
       return route.fulfill({ status: a.status, json: a.body, headers })
     })
   /** What an iPhone gets back when Instagram opens. */
-  const asks = async (key: string) => (await handle('ask', { key }, { token: '', ip: 'phone' })).body.now
+  const asks = async (link: string) => (await handle('ask', { key: link }, { token: '', ip: 'phone' })).body.now
   return { connect, down, asks, time }
 }
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lock-in')!))

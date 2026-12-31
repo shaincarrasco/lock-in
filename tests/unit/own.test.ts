@@ -57,3 +57,17 @@ it('your own exercise stays when the gym changes', () => {
   const moved = moveSession({ ...s, entries: [...s.entries, mine] }, 'home-dumbbell', [], {})
   expect(moved.entries.map((e) => e.exercise)).toContain('own-1')
 })
+
+it('a gym someone adds works everywhere, and lives on in old workouts after it is removed', async () => {
+  const { allGyms, equipmentAt, gymById, setOwnGyms } = await import('../../src/data/gyms.ts')
+  setOwnGyms([
+    { id: 'gym-a', name: 'Corner gym', from: 'dumbbells' },
+    { id: 'gym-b', name: 'Old gym', from: 'full', gone: true },
+  ])
+  expect(allGyms()[0]!.short).toBe('Corner gym')
+  expect(allGyms().map((g) => g.id)).not.toContain('gym-b')
+  expect(gymById('gym-b').short).toBe('Old gym')
+  expect(equipmentAt('gym-a', { 'gym-a': { cables: true } })).toEqual(new Set(['dumbbells', 'dumbbell', 'bench', 'cables']))
+  expect(gymById('never-heard-of-it').id).toBe('full-gym')
+  setOwnGyms([])
+})

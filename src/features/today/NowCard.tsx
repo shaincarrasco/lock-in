@@ -109,7 +109,7 @@ function Ask({ title, text, push, children }: { title: string; text?: string; pu
 }
 
 function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day: Day; state: State; waiting: number; min: number }) {
-  const line = step === 'clear' ? null : <Push day={day} about={step} className="mt-2" />
+  const line = step === 'clear' ? null : <Push day={day} about={step} className="mt-2 short:hidden" />
   if (step === 'workout') return <WorkoutNow day={day} state={s} min={min} />
   if (step === 'sleep')
     return (
@@ -226,7 +226,10 @@ function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: numbe
       <h2 className="wide mt-2 text-center text-[3.25rem] leading-none font-extrabold short:mt-0 short:text-[2.5rem]">
         {FOCUS_INFO[focus].name}
       </h2>
-      <p className="mt-1.5 text-center text-ink-2 short:mt-1">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
+      <p className="mt-1.5 text-center text-ink-2 short:mt-1">
+        {s.active ? `${sets} sets in. Keep going.` : `${FOCUS_INFO[focus].muscles}`}
+      </p>
+      {!s.active && <p className="text-center text-sub text-ink-2">{whenWhere(plan)}</p>}
       {!s.active && <Push day={day} about="workout" className="mt-3 text-center font-semibold short:mt-2" />}
       {!s.active && <SoreNote focus={focus} gym={plan.gym} day={day} state={s} />}
       <Button

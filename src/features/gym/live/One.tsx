@@ -137,6 +137,8 @@ export function One({
   const ex = exerciseById(entry.exercise)
   const muscles = musclesOf([entry.exercise])
   const side = flip?.id === entry.exercise ? flip.side : bestSide(muscles.main)
+  /** Never done here before, so the weight is only a guess. */
+  const fresh = entry.weight > 0 && !entry.done.length && !historyFor(getState().sessions, entry.exercise, session.gym).length
   const last = sameRange(historyFor(getState().sessions, entry.exercise, session.gym), entry.lo, entry.hi)[0]
   const change = (by: 1 | -1) => changeEntry(i, (e) => ({ ...e, weight: Math.max(0, fromLift(lift(e.weight) + by * jump(ex.step))) }))
   const set = editing === null ? undefined : entry.done[editing]
@@ -265,7 +267,10 @@ export function One({
         })}
       </ol>
 
-      <Rest total={restFor(entry.rest)} hint={how === 'tap' ? 'Lift, then save.' : 'Lift, then type your reps.'} />
+      <Rest
+        total={restFor(entry.rest)}
+        hint={fresh ? 'First time? Set a weight that feels easy.' : how === 'tap' ? 'Lift, then save.' : 'Lift, then type your reps.'}
+      />
       {how === 'tap' ? (
         <OneTap
           key={`${i}-${entry.exercise}-${entry.done.length}`}
