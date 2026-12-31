@@ -18,6 +18,10 @@ It stays on your device. There is no account. Use Settings to save a backup or m
 
 Food photos go to Anthropic with your own API key, or you can use the Claude app and paste the answer back. Photo numbers are estimates.
 
+## On a Mac
+
+`scripts/install-mac.sh` puts a Lock In app on the Desktop. It serves a local copy at `http://localhost:4317/lock-in/`, works offline and updates itself. Its data is separate from the phone's. Move it over with a backup.
+
 ## Reminders
 
 With a private code from Settings, the app nags every few minutes until you log what is missing. The phone works out a week of reminders, locks each one so only it can read it (RFC 8291), and hands the times to `sender/index.mjs`, which passes them on. The sender holds a push address, times and locked messages, nothing else, for one phone at a time.
