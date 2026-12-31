@@ -11,7 +11,12 @@ async function server() {
   const db = new PGlite()
   await db.exec(readFileSync('sender/schema.sql', 'utf8'))
   const key = () => randomBytes(32).toString('base64')
-  const handle = accounts({ query: async (sql, args) => (await db.query(sql, args)).rows, env: { PEPPER: key(), DATA_KEY: key() } })
+  const time = { now: Date.now() }
+  const handle = accounts({
+    clock: () => time.now,
+    query: async (sql, args) => (await db.query(sql, args)).rows,
+    env: { PEPPER: key(), DATA_KEY: key() },
+  })
   const down = new Set<Page>()
   const connect = (page: Page) =>
     page.route('**/account/*', async (route) => {
@@ -23,7 +28,9 @@ async function server() {
       const a = await handle(r.url().split('/').at(-1)!, r.postDataJSON(), { token, ip: 'test' })
       return route.fulfill({ status: a.status, json: a.body, headers })
     })
-  return { connect, down }
+  /** What an iPhone gets back when Instagram opens. */
+  const asks = async (key: string) => (await handle('ask', { key }, { token: '', ip: 'phone' })).body.now
+  return { connect, down, asks, time }
 }
 const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lock-in')!))
 const another = async (browser: Browser) =>
@@ -267,4 +274,42 @@ test('a save from before accounts lands on sign-up, then Simple, with every log 
   await expect(page.getByRole('radio', { name: 'Simple' })).toBeChecked()
   await expect(page.getByRole('button', { name: 'Sign up or log in' })).toBeVisible()
   expect((await saved(page)).days['2026-05-12'].water).toBe(40)
+})
+
+test('Instagram waits until the workout is saved, and a day off opens it', async ({ page }) => {
+  const s = await server()
+  await s.connect(page)
+  await open(page, { mode: 'simple' })
+  await page.goto('#/block')
+  await page.getByRole('button', { name: 'Sign up or log in' }).click()
+  await fill(page, '8305')
+  await next(page, 'Make my account')
+  await next(page, 'I saved it')
+  s.time.now = await page.evaluate(() => Date.now())
+  await page.goto('#/block')
+  await page.getByRole('switch', { name: 'Wait for my workout' }).click()
+  await expect(page.getByText('Locked right now')).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  const key = (await saved(page)).gate.key as string
+  expect(await s.asks(key)).toBe('wait')
+
+  await page.goto('#/first')
+  await expect(page.getByRole('heading', { name: 'Workout first.' })).toBeVisible()
+  await page.getByRole('button', { name: /^Can't make it/ }).click()
+  await page.getByRole('button', { name: 'Take today off instead' }).click()
+  await expect(page.getByRole('heading', { name: 'You are free.' })).toBeVisible()
+  await page.clock.runFor(2700)
+  await expect.poll(() => s.asks(key)).toBe('open')
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await page.clock.runFor(4000)
+  await expect.poll(() => s.asks(key)).toBe('wait')
+
+  await page.getByRole('button', { name: /^Start/ }).click()
+  await page.getByRole('button', { name: '8', exact: true }).click()
+  await page.getByRole('button', { name: 'Finish' }).click()
+  await page.getByRole('button', { name: 'Finish and save' }).click()
+  await page.clock.runFor(4000)
+  await expect.poll(() => s.asks(key)).toBe('open')
 })

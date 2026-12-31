@@ -2,6 +2,7 @@ import { FOCUS_INFO } from '../data/plan.ts'
 import { isSpot, routineFor } from '../data/recovery.ts'
 import { eventsOn } from './calendar.ts'
 import { addDays, fromDay, toDay, toMin, type Day } from './dates.ts'
+import { push } from './push.ts'
 import type { State } from './schema.ts'
 import { planFor } from './training.ts'
 
@@ -33,7 +34,7 @@ export function missing(s: State, day: Day, min: number): Missing[] {
   }
 
   const plan = planFor(day, s)
-  if (plan.focus && !plan.done && !s.active && !plan.event?.optional && min >= toMin(plan.event?.start ?? '17:00'))
+  if (plan.focus && !plan.done && !s.active && !plan.event?.optional && !log.off && min >= toMin(plan.event?.start ?? '17:00'))
     add('workout', FOCUS_INFO[plan.focus].name, `Go do ${FOCUS_INFO[plan.focus].name.toLowerCase()}`)
   if (!log.sleep) add('sleep', 'Sleep', 'How long did you sleep?')
   if (!log.weight) add('weight', 'Weight', 'Step on the scale')
@@ -102,7 +103,10 @@ export function planNags(s: State, now: number, days = 7): Nag[] {
       if (!list.length) continue
       const body = list.slice(0, 4).map((m) => m.text)
       if (list.length > 4) body.push(`and ${list.length - 4} more`)
-      out.push({ at, title: TITLES[n++ % TITLES.length]!(list.length), body: body.join('. '), count: list.length })
+      // A new line about once a day keeps the plan small.
+      const line = push(s, day, list[0]!.id)
+      const said = body.join('. ')
+      out.push({ at, title: TITLES[n++ % TITLES.length]!(list.length), body: line ? `${said}. ${line}` : said, count: list.length })
     }
   }
   return out

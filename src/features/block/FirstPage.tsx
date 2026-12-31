@@ -1,0 +1,57 @@
+import { Play } from 'lucide-react'
+import { useEffect } from 'react'
+import { FOCUS_INFO } from '../../data/plan.ts'
+import { syncNow } from '../../lib/account.ts'
+import { push } from '../../lib/push.ts'
+import { useStore } from '../../lib/store.ts'
+import { planFor } from '../../lib/training.ts'
+import { go, useToday } from '../../ui/hooks.ts'
+import { Button } from '../../ui/kit.tsx'
+import { LockMark } from '../../ui/LockMark.tsx'
+import { begin } from '../gym/actions.ts'
+import { AtHome } from '../today/workout.tsx'
+
+/**
+ * Where someone lands when Instagram or TikTok is still waiting. The iPhone opens it in Safari, which may never have
+ * seen their log, so it also has to make sense with nothing saved.
+ */
+export function FirstPage() {
+  const day = useToday()
+  const s = useStore((x) => x)
+  const known = s.welcomed
+  const plan = planFor(day, s)
+  const free = known && !s.active && (!plan.focus || !!plan.done || !!s.days[day]?.off || !!plan.event?.optional)
+  // It may only be locked because this phone had no signal when the workout was saved.
+  useEffect(() => void (known && syncNow()), [known])
+  const focus = s.active?.focus ?? plan.focus
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+20px)] text-center">
+      <div className="flex flex-1 flex-col items-center justify-center">
+        <LockMark closed={!free} className="h-36 short:h-24" />
+        <h1 className="wide mt-8 text-[2.75rem] leading-[1.05] font-extrabold text-balance">{free ? 'You are free.' : 'Workout first.'}</h1>
+        <p className="mt-3 max-w-[30ch] text-ink-2 text-pretty">
+          {free
+            ? 'Go back and open the app again. It can take a few seconds.'
+            : known
+              ? 'Instagram and TikTok open again when it is saved.'
+              : 'Instagram and TikTok open again when your workout is saved. Open Lock from your Home Screen.'}
+        </p>
+        {!free && <p className="mt-6 max-w-[30ch] text-title font-semibold text-pretty">{push(s, day, 'workout')}</p>}
+      </div>
+      {known && !free && focus && (
+        <div className="w-full">
+          <Button className="min-h-15 w-full text-title" onClick={() => (s.active ? go('workout') : begin(focus, plan.gym))}>
+            <Play size={20} fill="currentColor" aria-hidden />
+            {s.active ? 'Resume' : `Start ${FOCUS_INFO[focus].name.toLowerCase()}`}
+          </Button>
+          {!s.active && <AtHome focus={focus} className="mt-1 w-full" />}
+        </div>
+      )}
+      {free && (
+        <Button look="soft" className="w-full" onClick={() => go('today')}>
+          Open Lock
+        </Button>
+      )}
+    </main>
+  )
+}

@@ -1,11 +1,12 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { ChevronRight, House } from 'lucide-react'
 import { MUSCLE_NAMES } from '../../data/exercises.ts'
 import { equipmentAt, gymById, HOMES } from '../../data/gyms.ts'
 import { buildWorkout, estimateMinutes, FOCUS_INFO, shape, type Focus } from '../../data/plan.ts'
-import { clock, type Day } from '../../lib/dates.ts'
+import { clock, today, type Day } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
-import { useStore } from '../../lib/store.ts'
+import { updateDay, useStore } from '../../lib/store.ts'
 import { nextVariant, soreClash, type TodayPlan } from '../../lib/training.ts'
 import { Button, List, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -14,6 +15,13 @@ import { begin, restFor } from '../gym/actions.ts'
 /** "5 PM, DePaul Loop" */
 export const whenWhere = (plan: TodayPlan): string =>
   `${plan.event?.start ? `${clock(plan.event.start)}, ` : ''}${gymById(plan.gym).short}${plan.event?.optional ? ', optional' : ''}`
+
+/** A day with no workout and no guilt. Reminders stop and nothing waits for it. */
+export const takeOff = (off: boolean): void =>
+  updateDay(today(), (d) => {
+    const { off: _, ...rest } = d
+    return off ? { ...rest, off } : rest
+  })
 
 /** The same muscles without a gym. One tap on a place starts it. */
 export function AtHome({ focus, className }: { focus: Focus; className?: string }) {
@@ -33,7 +41,7 @@ export function AtHome({ focus, className }: { focus: Focus; className?: string 
     <>
       <Button look="plain" className={className} onClick={() => setOpen(true)}>
         <House size={18} aria-hidden />
-        Can't make it? Do it at home
+        Can't make it today?
       </Button>
       <Sheet
         open={open}
@@ -54,6 +62,17 @@ export function AtHome({ focus, className }: { focus: Focus; className?: string 
             />
           ))}
         </List>
+        <Button
+          look="plain"
+          className="mt-2 w-full"
+          onClick={() => {
+            setOpen(false)
+            takeOff(true)
+            toast('Day off. No workout, no reminders for it.', { action: { label: 'Undo', onClick: () => takeOff(false) } })
+          }}
+        >
+          Take today off instead
+        </Button>
       </Sheet>
     </>
   )

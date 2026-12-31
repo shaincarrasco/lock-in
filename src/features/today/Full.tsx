@@ -4,8 +4,10 @@ import { KCAL, PROTEIN, total } from '../../data/nutrients.ts'
 import { isSpot, SPOT_NAMES } from '../../data/recovery.ts'
 import type { Day } from '../../lib/dates.ts'
 import { partOrder, type Part } from '../../lib/layout.ts'
+import { queue } from '../../lib/now.ts'
 import { missing } from '../../lib/nags.ts'
 import type { State } from '../../lib/schema.ts'
+import { planFor } from '../../lib/training.ts'
 import { useStore } from '../../lib/store.ts'
 import { go, useNow } from '../../ui/hooks.ts'
 import { Button, List, Rope, Row, Section, TextButton } from '../../ui/kit.tsx'
@@ -17,6 +19,7 @@ import { CourseSheet, TaskSheet } from '../study/StudyPage.tsx'
 import { activity, Consistency } from './Consistency.tsx'
 import { DaySoFar } from './DaySoFar.tsx'
 import { quickLog } from './log.ts'
+import { Push } from './Push.tsx'
 import { DayDial, Feel, Habits, Water } from './parts.tsx'
 import { WorkoutCard } from './WorkoutCard.tsx'
 
@@ -155,6 +158,7 @@ export function Full({ day, today, onPick }: { day: Day; today: Day; onPick: (d:
   return (
     <>
       {now && <ToLog day={day} state={s} />}
+      {now && <Lead day={day} state={s} />}
       {shown.map((id) => (
         <Fragment key={id}>{part[id]}</Fragment>
       ))}
@@ -208,6 +212,13 @@ function QuickLine({ day }: { day: Day }) {
       </button>
     </form>
   )
+}
+
+/** A push for whatever matters most right now. */
+function Lead({ day, state }: { day: Day; state: State }) {
+  const now = new Date(useNow(30_000))
+  const top = queue(state, day, now.getHours() * 60 + now.getMinutes())[0]
+  return !state.active && <Push day={day} about={top ?? (planFor(day, state).done ? 'clear' : 'rest')} className="mb-4 font-semibold" />
 }
 
 /** What is missing right now. Tapping one scrolls to it. */

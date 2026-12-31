@@ -68,6 +68,8 @@ export const EventSchema = z.object({
   tentative: z.boolean().optional(),
 })
 export const DayLogSchema = z.object({
+  /** Took the day off from training. */
+  off: z.boolean().optional(),
   water: amount.optional(),
   sleep: z.number().min(0).max(24).optional(),
   weight: amount.optional(),
@@ -107,6 +109,8 @@ export const OwnMoveSchema = z.object({
   load: z.enum(['total', 'each hand', 'added']),
   gone: z.boolean().optional(),
 })
+/** What pushes someone: how it talks to them, and why they are doing this, in their own words. */
+export const DriveSchema = z.object({ tone: z.enum(['kind', 'straight', 'hard', 'off']), why: text(160) })
 export const LookSchema = z.object({
   color: z.enum(['blue', 'green', 'clay', 'plum', 'stone']),
   text: z.enum(['normal', 'large', 'larger']),
@@ -158,6 +162,9 @@ export const StateSchema = z.object({
   /** Sections left out of the app bar. */
   tabsOff: z.array(text(20)),
   moves: z.array(OwnMoveSchema),
+  drive: DriveSchema,
+  /** Set while Instagram and TikTok wait for the workout. `key` is the private part of the link the iPhone asks. */
+  gate: z.object({ key: text(80, 20) }).nullable(),
   backedUpAt: z.number().nullable(),
 })
 export type State = z.infer<typeof StateSchema>
@@ -206,6 +213,8 @@ export const emptyState = (): State => ({
   parts: { order: [], off: [] },
   tabsOff: [],
   moves: [],
+  drive: { tone: 'straight', why: '' },
+  gate: null,
   backedUpAt: null,
 })
 

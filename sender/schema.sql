@@ -24,3 +24,9 @@ create table if not exists attempt (
   n int not null default 0,
   primary key (what, hour)
 );
+-- Lets an iPhone ask whether the apps should wait. Only a hash of the link and the times, locked. Nothing about the person.
+create table if not exists gate (
+  account uuid primary key references account (id) on delete cascade,
+  key text not null unique,
+  waits bytea not null
+);

@@ -19,6 +19,7 @@ import { addSaved } from '../food/actions.ts'
 import { AddFood } from '../food/parts.tsx'
 import { begin } from '../gym/actions.ts'
 import { Courses, Task } from '../study/parts.tsx'
+import { Push } from './Push.tsx'
 import { AskDial, Feel, Habits, Water } from './parts.tsx'
 import { AtHome, SoreNote, whenWhere } from './workout.tsx'
 
@@ -96,39 +97,41 @@ function AnyOrder({ chips, at, onPick }: { chips: { id: Step; name: string }[]; 
   )
 }
 
-function Ask({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+function Ask({ title, text, push, children }: { title: string; text?: string; push?: ReactNode; children?: ReactNode }) {
   return (
     <>
       <h2 className="wide text-large font-extrabold">{title}</h2>
       {text && <p className="mt-2 text-ink-2">{text}</p>}
+      {push}
       <div className="mt-auto pt-6">{children}</div>
     </>
   )
 }
 
 function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day: Day; state: State; waiting: number; min: number }) {
+  const line = step === 'clear' ? null : <Push day={day} about={step} className="mt-2" />
   if (step === 'workout') return <WorkoutNow day={day} state={s} min={min} />
   if (step === 'sleep')
     return (
-      <Ask title="How long did you sleep?">
+      <Ask push={line} title="How long did you sleep?">
         <AskDial day={day} what="sleep" />
       </Ask>
     )
   if (step === 'weight')
     return (
-      <Ask title="What do you weigh?">
+      <Ask push={line} title="What do you weigh?">
         <AskDial day={day} what="weight" />
       </Ask>
     )
   if (step === 'water')
     return (
-      <Ask title="Drink some water.">
+      <Ask push={line} title="Drink some water.">
         <Water day={day} />
       </Ask>
     )
   if (step === 'food')
     return (
-      <Ask title="What did you eat?">
+      <Ask push={line} title="What did you eat?">
         <AddFood day={day} />
       </Ask>
     )
@@ -136,7 +139,7 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
     const took = new Set(s.foods.filter((f) => f.date === day).map((f) => f.ref))
     const left = s.saved.filter((f) => f.supplement && !took.has(f.id))
     return (
-      <Ask title="Take your supplements." text={left.map((f) => f.name).join(', ')}>
+      <Ask push={line} title="Take your supplements." text={left.map((f) => f.name).join(', ')}>
         <Button className="w-full" onClick={() => left.forEach((f) => addSaved(day, f))}>
           {left.length > 1 ? 'Took them all' : 'Took it'}
         </Button>
@@ -145,19 +148,19 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
   }
   if (step === 'habits')
     return (
-      <Ask title="Did you do these?">
+      <Ask push={line} title="Did you do these?">
         <Habits day={day} />
       </Ask>
     )
   if (step === 'study')
     return (
-      <Ask title="Time to study.">
+      <Ask push={line} title="Time to study.">
         <Courses onEdit={() => go('study')} />
       </Ask>
     )
   if (step === 'tasks')
     return (
-      <Ask title="Due today.">
+      <Ask push={line} title="Due today.">
         <List>
           {s.tasks
             .filter((t) => !t.done && t.due && t.due <= day)
@@ -171,7 +174,7 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
   if (step === 'sore') {
     const sore = s.days[day]?.sore
     return sore === undefined ? (
-      <Ask title="Anything sore?">
+      <Ask push={line} title="Anything sore?">
         <div className="grid grid-cols-2 gap-3">
           <Button look="soft" className="min-h-16" onClick={() => updateDay(day, (d) => ({ ...d, sore: [] }))}>
             No
@@ -182,7 +185,7 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
         </div>
       </Ask>
     ) : (
-      <Ask title="Loosen up." text="A few easy moves for what is sore.">
+      <Ask push={line} title="Loosen up." text="A few easy moves for what is sore.">
         <Button className="w-full" onClick={() => go('recover')}>
           See the moves
         </Button>
@@ -191,7 +194,7 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
   }
   if (step === 'mood')
     return (
-      <Ask title="How do you feel?">
+      <Ask push={line} title="How do you feel?">
         <Feel day={day} what="mood" />
       </Ask>
     )
@@ -203,6 +206,7 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
       </DayRing>
       <h2 className="wide mt-4 text-[2.75rem] leading-[1.05] font-extrabold">{waiting ? 'All quiet.' : 'Locked in.'}</h2>
       <p className="mt-2 text-ink-2">{done ? `${FOCUS_INFO[done.focus].name} is done. ` : ''}Nothing to do right now.</p>
+      <Push day={day} about={waiting ? 'rest' : 'clear'} className="mt-3 font-semibold" />
     </div>
   )
 }
@@ -223,6 +227,7 @@ function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: numbe
         {FOCUS_INFO[focus].name}
       </h2>
       <p className="mt-1.5 text-center text-ink-2 short:mt-1">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
+      {!s.active && <Push day={day} about="workout" className="mt-3 text-center font-semibold short:mt-2" />}
       {!s.active && <SoreNote focus={focus} gym={plan.gym} day={day} state={s} />}
       <Button
         className="mt-4 min-h-15 w-full text-title short:mt-3 short:min-h-13"

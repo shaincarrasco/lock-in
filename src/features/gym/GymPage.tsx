@@ -1,4 +1,4 @@
-import { ChevronDown, Dumbbell, MapPin, Play, Video } from 'lucide-react'
+import { ChevronDown, Dumbbell, Lock, MapPin, Play, Video } from 'lucide-react'
 import { useState } from 'react'
 import { equipmentAt, gymById } from '../../data/gyms.ts'
 import { buildWorkout, shape, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
@@ -146,6 +146,13 @@ export function GymPage() {
           detail="Film a set and see what to fix"
           chevron
           onClick={() => go('form')}
+        />
+        <Row
+          lead={<Lock size={21} aria-hidden className="text-rope-ink" />}
+          title="Workout first"
+          detail={state.gate ? 'Instagram and TikTok wait for it' : 'Make Instagram and TikTok wait for it'}
+          chevron
+          onClick={() => go('block')}
         />
       </List>
 

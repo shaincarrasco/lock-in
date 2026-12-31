@@ -212,7 +212,7 @@ for (const theme of ['dark', 'light'] as const)
     await page.goto('#/today')
     await page.getByRole('button', { name: 'Settings' }).click()
     await check('Settings')
-    for (const name of ['Look', 'Today and app bar', 'Workouts', 'Daily goals', 'Your data']) {
+    for (const name of ['Look', 'Today and app bar', 'Workouts', 'Daily goals', 'Motivation', 'Your data']) {
       await page.getByRole('button', { name: new RegExp(`^${name}`) }).click()
       await check(name)
       await page.getByRole('button', { name: 'Back to settings' }).click()
@@ -220,6 +220,8 @@ for (const theme of ['dark', 'light'] as const)
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Start' }).click()
     await check('Workout')
+    await page.goto('#/first')
+    await check('First')
     await page.goto('#/form')
     await check('Form')
     await page.getByRole('button', { name: 'Squat' }).click()
@@ -239,7 +241,7 @@ test('nothing scrolls sideways, on a small phone or a tall one', async ({ page }
   await open(page)
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const name of ['today', 'gym', 'food', 'study', 'calendar', 'recover']) {
+    for (const name of ['today', 'gym', 'food', 'study', 'calendar', 'recover', 'form', 'block', 'first']) {
       await page.goto(`#/${name}`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0)
     }
@@ -415,7 +417,7 @@ test.describe('simple mode', () => {
   test('no gym today: the same day at home, without changing your gym', async ({ page }) => {
     await open(page, { mode: 'simple' })
     await page.getByRole('button', { name: 'Skip for now' }).click()
-    await page.getByRole('button', { name: /Do it at home/ }).click()
+    await page.getByRole('button', { name: /^Can't make it/ }).click()
     await page.getByRole('button', { name: 'Start legs: Home with one dumbbell' }).click()
     await expect(page.getByRole('heading', { name: 'Goblet squat' })).toBeVisible()
     const s = await saved(page)
@@ -579,4 +581,21 @@ test('form check: the engine loads from here, and a file that is no video says s
   await page.getByLabel('Film or pick a video').setInputFiles({ name: 'x.mp4', mimeType: 'video/mp4', buffer: Buffer.from('no') })
   await expect(page.getByRole('alert')).toContainText('could not be opened')
   expect(elsewhere).toEqual([])
+})
+
+test('motivation: talks the way you pick, brings your reason back, and goes quiet when told', async ({ page }) => {
+  await open(page, { mode: 'simple' })
+  const settings = async () => {
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByRole('button', { name: /^Motivation/ }).click()
+  }
+  await settings()
+  await page.getByRole('button', { name: /^Tough/ }).click()
+  await page.getByLabel('Why you are doing this').fill('To hike with my sister')
+  await page.getByRole('switch', { name: 'A push when you need it' }).focus()
+  const drive = () => page.evaluate(() => JSON.parse(localStorage.getItem('lock-in')!).drive)
+  await expect.poll(drive).toEqual({ tone: 'hard', why: 'To hike with my sister' })
+  await page.getByRole('switch', { name: 'A push when you need it' }).click()
+  await expect(page.getByLabel('Why you are doing this')).toHaveCount(0)
+  await expect.poll(drive).toEqual({ tone: 'off', why: 'To hike with my sister' })
 })

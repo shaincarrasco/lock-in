@@ -35,11 +35,13 @@ export function Simple({ day, today }: { day: Day; today: Day }) {
       ? 'In progress'
       : plan.done
         ? `${FOCUS_INFO[plan.done.focus].name}, done`
-        : now && plan.focus
-          ? FOCUS_INFO[plan.focus].name
-          : now
-            ? 'Rest day'
-            : 'None'
+        : now && plan.focus && log.off
+          ? 'Day off'
+          : now && plan.focus
+            ? FOCUS_INFO[plan.focus].name
+            : now
+              ? 'Rest day'
+              : 'None'
   return (
     <>
       {now ? <NowCard day={day} state={s} /> : <Past session={plan.done} />}

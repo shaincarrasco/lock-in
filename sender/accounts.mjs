@@ -14,7 +14,7 @@ const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), 
 export const WAIT_AT = 5
 export const CLOSE_AT = 10
 const MAX_DATA = 2_000_000
-const LIMITS = { login: 30, join: 10, everyone: 2000, accounts: 1000 }
+const LIMITS = { login: 30, join: 10, ask: 1000, everyone: 2000, accounts: 1000 }
 
 class Stop extends Error {
   constructor(status, code, more = {}) {
@@ -57,7 +57,12 @@ const cleanRecovery = (x) =>
         .slice(0, 40)
     : ''
 
-export function accounts({ query, env }) {
+const goodWaits = (x) =>
+  Array.isArray(x) &&
+  x.length <= 8 &&
+  x.every((w) => Array.isArray(w) && w.length === 2 && w.every(Number.isSafeInteger) && w[0] < w[1] && w[1] - w[0] <= 90_000_000)
+
+export function accounts({ query, env, clock = Date.now }) {
   const pepper = Buffer.from(env.PEPPER, 'base64')
   const dataKey = Buffer.from(env.DATA_KEY, 'base64')
   if (pepper.length !== 32 || dataKey.length !== 32) throw new Error('PEPPER and DATA_KEY must be 32 bytes')
@@ -224,6 +229,39 @@ export function accounts({ query, env }) {
       const recovery = newRecovery()
       await query('update account set recovery = $2 where id = $1', [id, await seal(`code:${cleanRecovery(recovery)}`)])
       return { recovery }
+    },
+    /**
+     * The apps that wait for a workout. `waits` is a week of times at most. `fresh` makes a new link, and the old one
+     * stops working. `off` removes it.
+     */
+    async gate({ waits, fresh, off }, { token }) {
+      const id = await who(token)
+      if (off) {
+        await query('delete from gate where account = $1', [id])
+        return {}
+      }
+      if (!goodWaits(waits)) throw new Stop(400, 'bad-data')
+      const kept = lock(id, JSON.stringify(waits))
+      if (!fresh) {
+        const [on] = await query('update gate set waits = $2 where account = $1 returning account', [id, kept])
+        return { on: !!on }
+      }
+      const key = randomBytes(24).toString('base64url')
+      await query(
+        `insert into gate (account, key, waits) values ($1, $2, $3)
+         on conflict (account) do update set key = excluded.key, waits = excluded.waits`,
+        [id, sha(key), kept],
+      )
+      return { on: true, key }
+    },
+    /** The only thing the link says: wait, or open. A link that is wrong or old says open, so nobody is stuck. */
+    async ask({ key }, { ip }) {
+      if (typeof key !== 'string' || !/^[\w-]{32}$/.test(key)) return { now: 'open' }
+      await count(`ask:${keyed('ip', ip)}`, LIMITS.ask)
+      // Named data, because that is the column the database code turns back into bytes.
+      const [g] = await query('select account, waits as data from gate where key = $1', [sha(key)])
+      const now = clock()
+      return { now: g && JSON.parse(unlock(g.account, g.data)).some(([from, to]) => from <= now && now < to) ? 'wait' : 'open' }
     },
     async logout(_, { token }) {
       await query('delete from session where token = $1', [sha(token)])

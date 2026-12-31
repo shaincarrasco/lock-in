@@ -2,6 +2,8 @@ import { BookOpen, CalendarDays, Dumbbell, House, UtensilsCrossed } from 'lucide
 import { motion, MotionConfig } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toaster } from 'sonner'
+import { BlockPage } from './features/block/BlockPage.tsx'
+import { FirstPage } from './features/block/FirstPage.tsx'
 import { CalendarPage } from './features/calendar/CalendarPage.tsx'
 import { FoodPage } from './features/food/FoodPage.tsx'
 import { FormPage } from './features/form/FormPage.tsx'
@@ -28,12 +30,13 @@ const PAGES = {
   calendar: CalendarPage,
   you: YouPage,
   account: AccountPage,
+  block: BlockPage,
 }
 type Section = keyof typeof PAGES
 const isSection = (r: string): r is Section => r in PAGES
 const ORDER = Object.keys(PAGES)
 /** Reached from Today, with a way back instead of the app bar. */
-const ASIDE = new Set<Section>(['recover', 'you', 'account'])
+const ASIDE = new Set<Section>(['recover', 'you', 'account', 'block'])
 
 // A private setup link keeps its data after the #, which browsers never send to a server.
 const setup = location.hash.startsWith('#setup=') ? location.hash : ''
@@ -99,7 +102,9 @@ export function App() {
           This phone is out of space, so new logs are not being saved. Save a backup in Settings.
         </p>
       )}
-      {!welcomed && !incoming && route !== 'workout' ? (
+      {route === 'first' ? (
+        <FirstPage />
+      ) : !welcomed && !incoming && route !== 'workout' ? (
         <Welcome />
       ) : route === 'workout' ? (
         <Workout />

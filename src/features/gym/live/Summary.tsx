@@ -1,7 +1,8 @@
 import { FOCUS_INFO } from '../../../data/plan.ts'
-import { duration } from '../../../lib/dates.ts'
+import { duration, weekOf } from '../../../lib/dates.ts'
 import { volume } from '../../../lib/progression.ts'
 import type { Session } from '../../../lib/schema.ts'
+import { useStore } from '../../../lib/store.ts'
 import { musclesOf } from '../../../lib/training.ts'
 import { moved } from '../../../lib/units.ts'
 import { BodyMap } from '../../../ui/BodyMap.tsx'
@@ -19,6 +20,8 @@ export function Summary({
   onSave: () => void
   onAdd: () => void
 }) {
+  const pushes = useStore((s) => s.drive.tone !== 'off')
+  const before = useStore((s) => s.sessions.filter((x) => weekOf(session.date).includes(x.date)).length)
   const muscles = musclesOf(session.entries.filter((e) => e.done.length).map((e) => e.exercise))
   const sets = session.entries.reduce((t, e) => t + e.done.length, 0)
   const minutes = ((session.entries.flatMap((e) => e.done).at(-1)?.at ?? session.startedAt) - session.startedAt) / 60_000
@@ -28,6 +31,9 @@ export function Summary({
       <p className="mt-1 text-ink-2">
         {sets} sets in {duration(minutes)}. {moved(volume(session))} moved.
       </p>
+      {pushes && (
+        <p className="mt-2 font-semibold">{before ? `That makes ${before + 1} this week.` : 'First one this week. Good start.'}</p>
+      )}
       <div className="flex min-h-0 flex-1 items-center justify-center gap-4 py-4">
         <BodyMap {...muscles} side="front" className="h-full max-h-96 min-w-0 flex-1" />
         <BodyMap {...muscles} side="back" className="h-full max-h-96 min-w-0 flex-1" />

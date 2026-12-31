@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { setKey } from './foodphoto.ts'
+import { waits } from './gate.ts'
 import { merge, sameAs, seen, type Seen } from './merge.ts'
 import { turnOff } from './reminders.ts'
 import { emptyState, readState, type State } from './schema.ts'
-import { forgetParked, getState, onChange, replaceState } from './store.ts'
+import { forgetParked, getState, onChange, replaceState, setState } from './store.ts'
 import { pack, unpack } from './transfer.ts'
 
 /**
@@ -13,7 +14,7 @@ import { pack, unpack } from './transfer.ts'
 const URL = 'https://br-old-paper-bouudjjk-nag.compute.c-11.us-east-2.aws.neon.tech/account/'
 const KEY = 'lock-in-account'
 
-type Account = { phone: string; token: string; version: number; base: Seen; out?: boolean }
+type Account = { phone: string; token: string; version: number; base: Seen; out?: boolean; told?: string; toldAt?: number }
 export type Sync = 'saved' | 'saving' | 'offline' | 'old'
 type View = { phone: string; out: boolean; sync: Sync } | null
 
@@ -60,7 +61,7 @@ class Refused extends Error {
     this.body = body
   }
 }
-type Answer = { token?: string; recovery?: string; version?: number; data?: string }
+type Answer = { key?: string; on?: boolean; token?: string; recovery?: string; version?: number; data?: string }
 async function call(name: string, body: object = {}, token = ''): Promise<Answer> {
   const r = await fetch(URL + name, {
     method: 'POST',
@@ -134,6 +135,29 @@ export async function reset(phone: string, recovery: string, pin: string): Promi
 export const changePin = async (pin: string): Promise<void> => void (await call('pin', { pin }, read()?.token))
 export const newRecovery = async (): Promise<string> => (await call('recovery', {}, read()?.token)).recovery!
 
+/** The link an iPhone asks before it lets Instagram or TikTok stay open. It answers "wait" or "open", nothing else. */
+export const gateLink = (key: string): string => `${URL.replace('/account/', '/gate/')}${key}`
+/** Turns the wait on, or gives it a new link. The old link stops working. */
+export async function openGate(): Promise<void> {
+  const s = { ...getState(), gate: { key: '' } }
+  const { key } = await call('gate', { waits: waits(s, Date.now()), fresh: true }, read()?.token)
+  setState(() => ({ gate: { key: key! } }))
+}
+export async function closeGate(): Promise<void> {
+  await call('gate', { off: true }, read()?.token)
+  setState(() => ({ gate: null }))
+}
+/** Keeps the answer right. Only after a sync, so a device with old news never locks one that is done. */
+async function tellGate(a: Account) {
+  const s = getState()
+  if (!s.gate) return
+  const list = JSON.stringify(waits(s, Date.now()))
+  if (a.told === list && Date.now() - (a.toldAt ?? 0) < 3_600_000) return
+  await call('gate', { waits: JSON.parse(list) as unknown }, a.token)
+  const now = read()
+  if (now?.token === a.token) write({ ...now, told: list, toldAt: Date.now() })
+}
+
 /** Clears this phone. The account keeps everything that was synced. */
 function clear() {
   if (getState().nag.on) void turnOff()
@@ -148,7 +172,11 @@ export async function logout(anyway = false): Promise<boolean> {
   return inLine(async () => {
     const a = read()
     if (a && !anyway && (a.out || !sameAs(getState(), a.base))) return false
-    if (a) await call('logout', {}, a.token).catch(() => {})
+    if (a) {
+      // This phone can no longer say when a workout is done, so nothing should wait for it.
+      if (getState().gate) await call('gate', { waits: [] }, a.token).catch(() => {})
+      await call('logout', {}, a.token).catch(() => {})
+    }
     clear()
     return true
   })
@@ -198,6 +226,7 @@ async function round(pull: boolean) {
       if (r.data) a = await take(a, r.version!, r.data)
     }
     await push(a)
+    await tellGate(a)
     tell('saved')
   } catch (e) {
     const now = read()

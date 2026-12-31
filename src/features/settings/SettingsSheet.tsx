@@ -13,6 +13,7 @@ import { Data } from './parts/Data.tsx'
 import { Goals } from './parts/Goals.tsx'
 import { Layout } from './parts/Layout.tsx'
 import { Look } from './parts/Look.tsx'
+import { Motivation } from './parts/Motivation.tsx'
 import { Workouts } from './parts/Workouts.tsx'
 import { Reminders } from './Reminders.tsx'
 import { SYNC } from './sync.ts'
@@ -22,6 +23,7 @@ const PAGES = {
   today: { title: 'Today and app bar', detail: 'What shows, and in what order' },
   workouts: { title: 'Workouts', detail: 'How you log, length, rest, your week' },
   goals: { title: 'Daily goals', detail: 'Calories, protein, water, sleep' },
+  motivation: { title: 'Motivation', detail: 'How it pushes you, and your reason' },
   reminders: { title: 'Reminders', detail: 'Nags you until it is logged' },
   photos: { title: 'Food photos', detail: 'Read by Claude' },
   data: { title: 'Your data', detail: 'Back up, import, erase' },
@@ -35,6 +37,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 /** A short list. Each line opens its own page in the same sheet. */
 function Body({ onClose }: { onClose: () => void }) {
   const profile = useStore((s) => s.profile)
+  const blocking = useStore((s) => !!s.gate)
   const [page, setPage] = useState<Page | null>(null)
   const [importing, setImporting] = useState(false)
   const account = useAccount()
@@ -64,6 +67,12 @@ function Body({ onClose }: { onClose: () => void }) {
               />
             </List>
             <List className="mt-3">
+              <Row
+                title="Workout first"
+                detail={blocking ? 'Instagram and TikTok wait' : 'Make Instagram and TikTok wait for it'}
+                chevron
+                onClick={() => go('block')}
+              />
               {(Object.keys(PAGES) as Page[]).map((id) => (
                 <Row key={id} title={PAGES[id].title} detail={PAGES[id].detail} chevron onClick={() => setPage(id)} />
               ))}
@@ -74,6 +83,7 @@ function Body({ onClose }: { onClose: () => void }) {
         {page === 'today' && <Layout />}
         {page === 'workouts' && <Workouts />}
         {page === 'goals' && <Goals />}
+        {page === 'motivation' && <Motivation />}
         {page === 'reminders' && <Reminders />}
         {page === 'photos' && <Photos />}
         {page === 'data' && <Data onImport={() => setImporting(true)} />}

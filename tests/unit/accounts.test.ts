@@ -7,14 +7,24 @@ import { accounts, weakPin } from '../../sender/accounts.mjs'
 const db = new PGlite()
 const env = { PEPPER: randomBytes(32).toString('base64'), DATA_KEY: randomBytes(32).toString('base64') }
 const query = async (sql: string, args: unknown[] = []) => (await db.query(sql, args)).rows
-const handle = accounts({ query, env })
+/** Like the live database code: bytes only come back as bytes in a column called data. */
+const live = async (sql: string, args: unknown[] = []) =>
+  (await query(sql, args)).map((row) =>
+    Object.fromEntries(
+      Object.entries(row as object).map(([k, v]) => [
+        k,
+        v instanceof Uint8Array && k !== 'data' ? `\\x${Buffer.from(v).toString('hex')}` : v,
+      ]),
+    ),
+  )
+const handle = accounts({ query: live, env })
 let ip = 0
 const call = (name: string, body: unknown = {}, token = '', from = `ip${ip++}`) => handle(name, body, { token, ip: from })
 const PHONE = '+13125550142'
 const join = (phone = PHONE, pin = '8305', data = 'lockin1.one') => call('join', { phone, pin, data })
 
 beforeAll(async () => void (await db.exec(readFileSync('sender/schema.sql', 'utf8'))))
-beforeEach(async () => void (await db.exec('truncate account, session, attempt cascade')))
+beforeEach(async () => void (await db.exec('truncate account, session, attempt, gate cascade')))
 
 it('joins, logs in elsewhere and gets the same data', async () => {
   const a = await join()
@@ -123,4 +133,47 @@ it('refuses the PINs people try first, and anything malformed', async () => {
     expect((await call('join', body)).status).toBe(400)
   for (const name of ['constructor', '__proto__', 'nope']) expect((await call(name)).status).toBe(404)
   expect((await handle('join', null, { token: '', ip: 'x' })).status).toBe(404)
+})
+
+const HOUR = 3_600_000
+const waitNow = () => [[Date.now() - HOUR, Date.now() + HOUR]]
+it('the wait link says one word, and only while there is something to wait for', async () => {
+  const { body } = await join()
+  expect((await call('gate', { waits: waitNow() }, body.token)).body.on).toBe(false)
+  const { key } = (await call('gate', { waits: waitNow(), fresh: true }, body.token)).body
+  expect(key).toMatch(/^[\w-]{32}$/)
+  expect(await call('ask', { key })).toEqual({ status: 200, body: { now: 'wait' } })
+  await call('gate', { waits: [[Date.now() + HOUR, Date.now() + 2 * HOUR]] }, body.token)
+  expect((await call('ask', { key })).body).toEqual({ now: 'open' })
+  await call('gate', { waits: waitNow() }, body.token)
+  expect((await call('ask', { key })).body).toEqual({ now: 'wait' })
+})
+it('a new wait link kills the old one, and off or a deleted account opens everything', async () => {
+  const { body } = await join()
+  const make = async () => (await call('gate', { waits: waitNow(), fresh: true }, body.token)).body.key!
+  const old = await make()
+  const key = await make()
+  expect((await call('ask', { key: old })).body.now).toBe('open')
+  expect((await call('ask', { key })).body.now).toBe('wait')
+  await call('gate', { off: true }, body.token)
+  expect((await call('ask', { key })).body.now).toBe('open')
+  const last = await make()
+  await call('delete', {}, body.token)
+  expect((await call('ask', { key: last })).body.now).toBe('open')
+  expect(await query('select * from gate')).toEqual([])
+})
+it('nobody can change the wait without being signed in, or with nonsense', async () => {
+  const { body } = await join()
+  expect((await call('gate', { waits: [], fresh: true })).status).toBe(401)
+  expect((await call('gate', { off: true }, 'x'.repeat(43))).status).toBe(401)
+  for (const waits of [null, 'x', [[1]], [[2, 1]], [['1', '2']], [[0, 9e12]], Array.from({ length: 9 }, () => [1, 2])])
+    expect((await call('gate', { waits, fresh: true }, body.token)).status).toBe(400)
+  for (const key of [null, '', {}, "' or 1=1 --", 'a'.repeat(32)]) expect((await call('ask', { key })).body).toEqual({ now: 'open' })
+})
+it('the wait link is not stored readable', async () => {
+  const { body } = await join()
+  const { key } = (await call('gate', { waits: [[1_111_111, 2_222_222]], fresh: true }, body.token)).body
+  const all = JSON.stringify(await query("select key, encode(waits, 'escape') as w from gate"))
+  expect(all).not.toContain(key)
+  expect(all).not.toContain('1111111')
 })

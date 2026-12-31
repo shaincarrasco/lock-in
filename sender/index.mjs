@@ -77,6 +77,20 @@ function account() {
 }
 const ORIGINS = [new URL(env.APP_URL).origin, 'http://localhost:4317']
 
+/** What the iPhone asks when Instagram opens. One word back. Anything broken says open. */
+async function onGate(request, key) {
+  const said = (word) =>
+    new Response(word, { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } })
+  try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? ''
+    return said((await account()('ask', { key }, { token: '', ip })).body.now ?? 'open')
+  } catch (e) {
+    // oxlint-disable-next-line no-console -- the only way to see what happened
+    console.error(`gate: ${e.message}`)
+    return said('open')
+  }
+}
+
 async function onAccount(request, name) {
   const origin = request.headers.get('origin')
   const headers = {
@@ -109,6 +123,7 @@ async function onAccount(request, name) {
 export default {
   async fetch(request) {
     const path = new URL(request.url).pathname
+    if (request.method === 'GET' && path.startsWith('/gate/')) return onGate(request, path.slice(6))
     if (path.startsWith('/account/')) return onAccount(request, path.slice(9))
     const headers = {
       'access-control-allow-origin': new URL(env.APP_URL).origin,

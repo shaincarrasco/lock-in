@@ -15,7 +15,7 @@ export function queue(s: State, day: Day, min: number): Step[] {
     .filter((id) => id !== 'workout')
   if (s.active) return ['workout', ...others]
   const plan = planFor(day, s)
-  if (!plan.focus || plan.done || s.parts.off.includes('workout')) return others
+  if (!plan.focus || plan.done || s.days[day]?.off || s.parts.off.includes('workout')) return others
   if (min >= toMin(plan.event?.start ?? '17:00') - 120) return ['workout', ...others]
   const morning = (id: Step) => id === 'sleep' || id === 'weight'
   return [...others.filter(morning), 'workout', ...others.filter((id) => !morning(id))]

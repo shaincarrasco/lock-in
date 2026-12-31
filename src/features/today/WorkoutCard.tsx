@@ -11,7 +11,7 @@ import { DayRing } from '../../ui/DayRing.tsx'
 import { go, useNow } from '../../ui/hooks.ts'
 import { Button } from '../../ui/kit.tsx'
 import { begin } from '../gym/actions.ts'
-import { AtHome, SoreNote, whenWhere } from './workout.tsx'
+import { AtHome, SoreNote, takeOff, whenWhere } from './workout.tsx'
 
 export function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; state: State }) {
   const plan = planFor(day, s)
@@ -51,6 +51,14 @@ export function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; st
       />
     )
   if (!now) return <Hero title="No workout" text="Nothing logged that day." />
+  if (plan.focus && s.days[day]?.off)
+    return (
+      <Hero title="Day off" text="Nothing to do. Rest properly." ring={ring(null)}>
+        <Button look="soft" className="min-h-13" onClick={() => takeOff(false)}>
+          I want to train after all
+        </Button>
+      </Hero>
+    )
   if (!plan.focus)
     return (
       <Hero title="Rest day" text="Got time anyway? A session is ready." ring={ring(null)}>

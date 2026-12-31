@@ -85,7 +85,7 @@ describe('the plan', () => {
     s.nag.every = 5
     Object.assign(globalThis, { location: new URL('https://example.com/lock-in/') })
     const p = await pack(planNags(s, at(7)), { p256dh, auth: toB64(new Uint8Array(16)) })
-    expect(p.messages.length).toBeLessThan(80)
+    expect(p.messages.length).toBeLessThan(100)
     expect(JSON.stringify(p).length).toBeLessThan(60_000)
   })
 })
