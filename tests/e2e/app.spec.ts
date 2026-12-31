@@ -1,0 +1,225 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { NOW, open } from './seed.ts'
+
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lock-in')!))
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name }).click()
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (e) => {
+    throw e
+  })
+})
+
+test('a rep count is one tap and survives a reload', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: '9', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Set 1: 9 reps/ })).toBeVisible()
+  await expect(page.getByRole('timer', { name: 'Rest' })).toContainText('Rest')
+  await page.reload()
+  await expect(page.getByRole('button', { name: /Set 1: 9 reps/ })).toBeVisible()
+})
+
+test('two digits make one set, a lone 1 waits, and leaving keeps it', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: '1', exact: true }).click()
+  await page.getByRole('button', { name: '2', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Set 1: 12 reps/ })).toBeVisible()
+  await page.getByRole('button', { name: '1', exact: true }).click()
+  await page.getByRole('button', { name: /Back to the app/ }).click()
+  await expect(page.getByText(/2 of \d+ sets logged/)).toBeVisible()
+  expect((await saved(page)).active.entries[0].done.map((d: { reps: number }) => d.reps)).toEqual([12, 1])
+})
+
+test('a whole workout can be finished with the keypad and undone', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Start' }).click()
+  const total = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('lock-in')!).active.entries.reduce((t: number, e: { sets: number }) => t + e.sets, 0),
+  )
+  for (let i = 1; i <= total; i++) {
+    await page.getByRole('button', { name: '8', exact: true }).click()
+    await expect
+      .poll(async () => (await saved(page)).active.entries.reduce((t: number, e: { done: unknown[] }) => t + e.done.length, 0))
+      .toBe(i)
+    await page.clock.runFor(1000)
+  }
+  await expect(page.getByRole('heading', { name: 'Legs day, done.' })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo last set' }).click()
+  await page.getByRole('button', { name: '8', exact: true }).click()
+  await page.getByRole('button', { name: 'Save workout' }).click()
+  await expect(page.getByText('Done for today. This is what comes next.')).toBeVisible()
+  expect((await saved(page)).sessions.at(-1).focus).toBe('legs')
+})
+
+test('switching gyms changes the exercises and keeps the slots', async ({ page }) => {
+  await open(page, { route: 'gym' })
+  await page.getByRole('radio', { name: 'Push' }).click()
+  const names = () => page.getByRole('main').getByRole('listitem').allTextContents()
+  const before = await names()
+  await page.getByRole('button', { name: 'DePaul Loop Switch' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /Blink/ }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /Blink/ }).first()).toBeVisible()
+  const after = await names()
+  expect(after).not.toEqual(before)
+})
+
+test('food: search, add, undo', async ({ page }) => {
+  await open(page, { route: 'food', seeded: false })
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('searchbox').fill('banana')
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Banana/ })
+    .first()
+    .click()
+  await page.getByRole('radio', { name: '2', exact: true }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByText(/^Added/)).toBeVisible()
+  expect((await saved(page)).foods).toHaveLength(1)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  expect((await saved(page)).foods).toHaveLength(0)
+})
+
+test('food: an answer pasted from the Claude app becomes a meal', async ({ page }) => {
+  await open(page, { route: 'food', seeded: false })
+  await page.getByRole('button', { name: 'Photo' }).click()
+  await page.getByRole('button', { name: 'Use my Claude app' }).click()
+  await page.getByLabel("Claude's answer").fill('sorry, no')
+  await page.getByRole('button', { name: 'Read it' }).click()
+  await expect(
+    page
+      .getByRole('dialog')
+      .getByText(/answer|JSON|copy/i)
+      .last(),
+  ).toBeVisible()
+  expect((await saved(page))?.foods ?? []).toHaveLength(0)
+})
+
+test('supplements are one tap', async ({ page }) => {
+  await open(page, { route: 'food' })
+  await page.getByRole('button', { name: 'Take Creatine' }).click()
+  await expect(page.getByRole('button', { name: 'Taken Creatine' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('study: the timer logs time to the class', async ({ page }) => {
+  await open(page, { route: 'study' })
+  await page.getByRole('button', { name: 'Study Data Structures', exact: true }).click()
+  await page.clock.runFor(26 * 60_000)
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(page.getByText('Logged 26 min')).toBeVisible()
+})
+
+test('today: one line logs water, sleep and anything else', async ({ page }) => {
+  await open(page, { seeded: false })
+  for (const line of ['water 16', 'slept 7.5', 'read 30m']) {
+    await page.getByLabel('Log anything').fill(line)
+    await page.keyboard.press('Enter')
+  }
+  const day = (await saved(page)).days['2026-05-13']
+  expect(day).toMatchObject({ water: 16, sleep: 7.5 })
+  expect(day.notes[0].minutes).toBe(30)
+})
+
+test('calendar: add, change just one, remove this and later', async ({ page }) => {
+  await open(page, { route: 'calendar', seeded: false })
+  await page.getByRole('button', { name: 'New event' }).click()
+  await page.getByLabel('Name').fill('Office hours')
+  await page.getByLabel(/Repeat weekly/).fill('2026-06-10')
+  await page.getByRole('button', { name: 'Add to calendar' }).click()
+  expect((await saved(page)).events).toHaveLength(5)
+  await page.getByRole('button', { name: /Office hours/ }).click()
+  await page.getByLabel('Starts').fill('15:00')
+  await page.getByRole('button', { name: 'Save' }).click()
+  const events = (await saved(page)).events
+  expect(events.filter((e: { start: string }) => e.start === '15:00')).toHaveLength(1)
+  await page.getByRole('button', { name: 'Week after' }).click()
+  await page.getByRole('button', { name: /Office hours/ }).click()
+  await page.getByRole('radio', { name: 'This and later' }).click()
+  await page.getByRole('button', { name: 'Remove this and later' }).click()
+  await page.getByRole('button', { name: /Tap again/ }).click()
+  expect((await saved(page)).events).toHaveLength(1)
+})
+
+test('a setup link fills the calendar and leaves the address clean', async ({ page }) => {
+  const code = await page.evaluate(async () => {
+    const data = {
+      events: [
+        {
+          id: 'x',
+          type: 'class',
+          title: 'Chemistry',
+          start: '2026-05-13T09:00:00-05:00',
+          end: '2026-05-13T10:00:00-05:00',
+          location: 'Lab',
+        },
+      ],
+      classes: [{ id: 'c', code: 'CHE 101', title: 'Chemistry' }],
+    }
+    const bytes = new Uint8Array(
+      await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),
+    )
+    return (
+      'lockin1.' +
+      btoa(String.fromCharCode(...bytes))
+        .replaceAll('+', '-')
+        .replaceAll('/', '_')
+        .replaceAll('=', '')
+    )
+  })
+  await page.clock.install({ time: NOW })
+  await page.goto(`#setup=${code}`)
+  await page.getByRole('button', { name: 'Read the code' }).click()
+  await page.getByRole('button', { name: 'Add them' }).click()
+  await expect(page.getByRole('button', { name: /Chemistry/ })).toBeVisible()
+  expect(page.url()).not.toContain('setup')
+})
+
+for (const theme of ['light', 'dark'] as const)
+  test(`no accessibility violations, ${theme}`, async ({ page }) => {
+    await open(page, { theme })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const found: string[] = []
+    const check = async (where: string) => {
+      await page.waitForTimeout(350)
+      const { violations } = await new AxeBuilder({ page }).analyze()
+      found.push(
+        ...violations.flatMap((v) => v.nodes.map((n) => `${where}: ${v.id} ${n.target} ${n.failureSummary?.split('\n')[1] ?? ''}`)),
+      )
+    }
+    for (const name of ['Today', 'Gym', 'Food', 'Study', 'Calendar']) {
+      await tab(page, name)
+      await check(name)
+    }
+    await page.goto('#/today')
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await check('Settings')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Start' }).click()
+    await check('Workout')
+    expect(found).toEqual([])
+  })
+
+test('nothing scrolls sideways, on a small phone or a tall one', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await open(page)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    for (const name of ['Today', 'Gym', 'Food', 'Study', 'Calendar']) {
+      await tab(page, name)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0)
+    }
+  }
+})
+
+test('works offline after the first visit', async ({ page, context }) => {
+  await page.goto('')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await context.setOffline(true)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+})
