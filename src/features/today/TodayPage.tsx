@@ -1,4 +1,4 @@
-import { ArrowUp, Bed, Check, ChevronRight, Droplets, Dumbbell, Play, Scale, Settings2 } from 'lucide-react'
+import { ArrowUp, Check, ChevronRight, Dumbbell, Play, Settings2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { gymById } from '../../data/gyms.ts'
@@ -6,6 +6,7 @@ import { KCAL, PROTEIN, total } from '../../data/nutrients.ts'
 import { FOCUS_INFO } from '../../data/plan.ts'
 import { nextEvent } from '../../lib/calendar.ts'
 import { clock, duration, longDate, timeOf, type Day } from '../../lib/dates.ts'
+import { missing } from '../../lib/nags.ts'
 import { parseQuick } from '../../lib/quicklog.ts'
 import type { DayLog, State } from '../../lib/schema.ts'
 import { getState, newId, updateDay, useStore } from '../../lib/store.ts'
@@ -13,18 +14,27 @@ import { undoDay } from '../../lib/undo.ts'
 import { planFor } from '../../lib/training.ts'
 import { cn } from '../../ui/cn.ts'
 import { go, useNow, useToday } from '../../ui/hooks.ts'
-import { Button, Field, IconButton, List, Num, Page, Row, Section } from '../../ui/kit.tsx'
+import { Dial } from '../../ui/Dial.tsx'
+import { Button, Field, IconButton, List, Num, Page, Rope, Row, Section, TextButton } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { SettingsSheet } from '../settings/SettingsSheet.tsx'
+import { addSaved } from '../food/actions.ts'
+import { CustomFoodSheet } from '../food/CustomFoodSheet.tsx'
+import { AddFood, Stack } from '../food/parts.tsx'
 import { begin } from '../gym/actions.ts'
+import { Courses, Running, Task } from '../study/parts.tsx'
+import { CourseSheet, TaskSheet } from '../study/StudyPage.tsx'
 import { activity, Consistency } from './Consistency.tsx'
 
-const change = (day: Day, message: string, f: (d: DayLog) => DayLog) => {
+const change = (day: Day, message: string, f: (d: DayLog) => DayLog, id?: string) => {
   const before = getState().days[day] ?? {}
   const after = f(before)
   updateDay(day, () => after)
-  toast(message, { action: { label: 'Undo', onClick: () => updateDay(day, (now) => undoDay(before, after, now)) } })
+  toast(message, { ...(id && { id }), action: { label: 'Undo', onClick: () => updateDay(day, (now) => undoDay(before, after, now)) } })
 }
+/** One toast for each dial, so turning it back and forth never stacks them. */
+const set = (day: Day, what: 'sleep' | 'weight', n: number) =>
+  change(day, what === 'sleep' ? `Slept ${n} h` : `Weight ${n} lb`, (d) => ({ ...d, [what]: n }), what)
 export function quickLog(text: string, day: Day): void {
   const q = parseQuick(text)
   if (!q) return
@@ -44,18 +54,19 @@ export function TodayPage() {
   const day = useToday()
   const s = useStore((x) => x)
   const [settings, setSettings] = useState(false)
-  const [ask, setAsk] = useState<'sleep' | 'weight' | 'water' | null>(null)
+  const [ask, setAsk] = useState<'sleep' | 'weight' | null>(null)
+  const [sheet, setSheet] = useState<'supplement' | 'task' | 'course' | null>(null)
   const [line, setLine] = useState('')
   const log = s.days[day] ?? {}
   const eaten = useMemo(() => total(s.foods.filter((f) => f.date === day).map((f) => f.amounts)).sum, [s.foods, day])
   const data = useMemo(() => activity(s), [s])
-  const lastWeight = useMemo(
-    () =>
-      Object.entries(s.days)
-        .filter(([d, x]) => d < day && x.weight)
-        .sort(([a], [b]) => b.localeCompare(a))[0]?.[1].weight,
-    [s.days, day],
-  )
+  const recent = useMemo(() => {
+    const before = Object.entries(s.days)
+      .filter(([d]) => d < day)
+      .sort(([a], [b]) => b.localeCompare(a))
+    return { sleep: before.find(([, x]) => x.sleep)?.[1].sleep, weight: before.find(([, x]) => x.weight)?.[1].weight }
+  }, [s.days, day])
+  const tasks = s.tasks.filter((t) => !t.done).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
   const toggle = (id: string) =>
     updateDay(day, (d) => ({ ...d, habits: d.habits?.includes(id) ? d.habits.filter((h) => h !== id) : [...(d.habits ?? []), id] }))
 
@@ -69,6 +80,7 @@ export function TodayPage() {
       }
     >
       <p className="-mt-4 mb-5 text-ink-2">{longDate(day)}</p>
+      <ToLog day={day} state={s} />
       <WorkoutCard day={day} state={s} />
       <UpNext day={day} state={s} />
 
@@ -103,55 +115,102 @@ export function TodayPage() {
         </button>
       </form>
 
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        <Tile
-          icon={<Droplets size={18} />}
-          name="Water"
-          value={log.water ?? 0}
-          unit="oz"
-          hint="Tap for +8"
-          action="Add 8 ounces"
-          onClick={() => change(day, '8 oz of water', (d) => ({ ...d, water: (d.water ?? 0) + 8 }))}
-          fill={(log.water ?? 0) / s.goals.water}
-        />
-        <Tile
-          icon={<Bed size={18} />}
-          name="Sleep"
-          value={log.sleep}
-          unit="h"
-          hint="Tap to add"
-          action="Log sleep"
-          onClick={() => setAsk('sleep')}
-          fill={(log.sleep ?? 0) / s.goals.sleep}
-        />
-        <Tile
-          icon={<Scale size={18} />}
-          name="Weight"
-          value={log.weight}
-          unit="lb"
-          hint="Tap to add"
-          action="Log weight"
-          onClick={() => setAsk('weight')}
-        />
-      </div>
+      <section id="log-sleep" aria-label="Sleep and weight" className="mt-3 scroll-mt-20 divide-y divide-line rounded-card bg-surface">
+        <div className="pt-2 pb-1">
+          <Dial
+            label="Sleep"
+            unit="h"
+            min={0}
+            max={16}
+            step={0.25}
+            major={1}
+            value={log.sleep}
+            start={recent.sleep ?? s.goals.sleep}
+            onSet={(n) => set(day, 'sleep', n)}
+            onType={() => setAsk('sleep')}
+          />
+        </div>
+        <div id="log-weight" className="scroll-mt-40 pt-2 pb-1">
+          <Dial
+            label="Weight"
+            unit="lb"
+            min={70}
+            max={450}
+            step={0.5}
+            major={5}
+            value={log.weight}
+            start={recent.weight ?? 160}
+            onSet={(n) => set(day, 'weight', n)}
+            onType={() => setAsk('weight')}
+          />
+        </div>
+      </section>
 
-      <button
-        type="button"
-        onClick={() => go('food')}
-        className="tap mt-3 flex w-full items-center gap-4 rounded-card bg-surface p-4 text-left"
+      <section id="log-water" aria-label="Water" className="mt-3 scroll-mt-20 rounded-card bg-surface p-4">
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="font-semibold">Water</h2>
+          <p className="text-sub text-ink-2">
+            <b className="text-head font-bold text-ink">
+              <Num value={log.water ?? 0} />
+            </b>{' '}
+            of {s.goals.water} oz
+          </p>
+        </div>
+        <Rope value={log.water ?? 0} goal={s.goals.water} label="Water" />
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {[8, 12, 16, 24].map((oz) => (
+            <Button
+              key={oz}
+              look="soft"
+              className="px-0"
+              aria-label={`Add ${oz} ounces of water`}
+              onClick={() => change(day, `${oz} oz of water`, (d) => ({ ...d, water: (d.water ?? 0) + oz }))}
+            >
+              +{oz}
+            </Button>
+          ))}
+        </div>
+      </section>
+
+      <Section
+        id="log-food"
+        title="Food"
+        action={
+          <TextButton onClick={() => go('food')}>
+            {Math.round(eaten[KCAL]!).toLocaleString('en-US')} calories
+            <ChevronRight size={17} aria-hidden />
+          </TextButton>
+        }
       >
-        <span className="min-w-0 flex-1">
-          <span className="font-semibold">Food</span>
-          <span className="block text-sub text-ink-2">
-            {Math.round(eaten[KCAL]!).toLocaleString('en-US')} of {s.goals.kcal.toLocaleString('en-US')} calories,{' '}
-            {Math.round(eaten[PROTEIN]!)} of {s.goals.protein} g protein
-          </span>
-        </span>
-        <ChevronRight size={18} className="shrink-0 text-ink-3" aria-hidden />
-      </button>
+        <div className="grid grid-cols-2 gap-4 rounded-card bg-surface p-4">
+          {(
+            [
+              ['Calories', eaten[KCAL]!, s.goals.kcal, ''],
+              ['Protein', eaten[PROTEIN]!, s.goals.protein, ' g'],
+            ] as const
+          ).map(([name, value, goal, unit]) => (
+            <div key={name}>
+              <p className="mb-2 text-sub text-ink-2">
+                <b className="font-semibold text-ink">{name}</b> {Math.max(0, Math.round(goal - value)).toLocaleString('en-US')}
+                {unit} left
+              </p>
+              <Rope thin value={value} goal={goal} label={name} />
+            </div>
+          ))}
+        </div>
+        <AddFood day={day} />
+      </Section>
+
+      <Section id="log-stack" title="Supplements" action={<TextButton onClick={() => setSheet('supplement')}>New</TextButton>}>
+        {s.saved.some((f) => f.supplement) ? (
+          <Stack day={day} />
+        ) : (
+          <p className="text-ink-2">Add what you take once. After that it is one tap a day.</p>
+        )}
+      </Section>
 
       {s.habits.length > 0 && (
-        <Section title="Habits">
+        <Section id="log-habits" title="Habits">
           <div className="flex flex-wrap gap-2">
             {s.habits.map((h) => {
               const on = !!log.habits?.includes(h.id)
@@ -177,7 +236,33 @@ export function TodayPage() {
         </Section>
       )}
 
-      <Section title="How do you feel?">
+      <Section id="log-study" title="Study" action={<TextButton onClick={() => setSheet('course')}>New</TextButton>}>
+        <Running />
+        {s.courses.length ? (
+          <Courses onEdit={() => go('study')} />
+        ) : (
+          <p className="text-ink-2">Add a class, then press play when you start.</p>
+        )}
+      </Section>
+
+      <Section id="log-tasks" title="To do" action={<TextButton onClick={() => setSheet('task')}>New</TextButton>}>
+        {tasks.length ? (
+          <List>
+            {tasks.slice(0, 6).map((t) => (
+              <Task key={t.id} task={t} />
+            ))}
+          </List>
+        ) : (
+          <p className="text-ink-2">Nothing waiting.</p>
+        )}
+        {tasks.length > 6 && (
+          <Button look="plain" className="mt-1" onClick={() => go('study')}>
+            See all {tasks.length}
+          </Button>
+        )}
+      </Section>
+
+      <Section id="log-mood" title="How do you feel?">
         <div className="rounded-card bg-surface px-4 py-2">
           <Scale5
             name="Mood"
@@ -199,19 +284,56 @@ export function TodayPage() {
         <Consistency today={day} data={data} />
       </Section>
 
+      {sheet === 'task' && <TaskSheet onClose={() => setSheet(null)} />}
+      {sheet === 'course' && <CourseSheet course={null} onClose={() => setSheet(null)} />}
+      <CustomFoodSheet
+        supplement
+        open={sheet === 'supplement'}
+        onClose={() => setSheet(null)}
+        onSaved={(f) => {
+          addSaved(day, f)
+          setSheet(null)
+        }}
+      />
       <SettingsSheet open={settings} onClose={() => setSettings(false)} />
       {ask && (
         <AskSheet
           kind={ask}
-          current={ask === 'weight' ? (log.weight ?? lastWeight) : log.sleep}
+          current={ask === 'weight' ? (log.weight ?? recent.weight) : log.sleep}
           onClose={() => setAsk(null)}
           onSave={(n) => {
-            change(day, ask === 'weight' ? `Weight ${n} lb` : `Slept ${n} h`, (d) => ({ ...d, [ask]: n }))
+            set(day, ask, n)
             setAsk(null)
           }}
         />
       )}
     </Page>
+  )
+}
+
+/** What is missing right now. Tapping one scrolls to it. */
+function ToLog({ day, state }: { day: Day; state: State }) {
+  const now = new Date(useNow(30_000))
+  const list = missing(state, day, now.getHours() * 60 + now.getMinutes())
+  if (!list.length) return null
+  return (
+    <div role="group" aria-label="Still to log" className="no-bar -mx-5 mb-4 flex gap-2 overflow-x-auto px-5">
+      {list.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          aria-label={`Log ${m.short}`}
+          onClick={() => {
+            const el = document.getElementById(`log-${m.id}`)
+            el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+          }}
+          className="tap flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface pr-4 pl-3 text-sub font-semibold"
+        >
+          <span aria-hidden className="tape h-4 w-1.5" />
+          {m.short}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -263,7 +385,7 @@ function WorkoutCard({ day, state: s }: { day: Day; state: State }) {
 }
 function Hero({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <section aria-label="Workout" className="flex items-center justify-between gap-3 rounded-card bg-surface p-5">
+    <section id="log-workout" aria-label="Workout" className="flex items-center justify-between gap-3 rounded-card bg-surface p-5">
       <div className="min-w-0">
         <h2 className="wide text-head font-extrabold">{title}</h2>
         <p className="mt-1 text-sub text-ink-2">{text}</p>
@@ -298,60 +420,6 @@ function UpNext({ day, state }: { day: Day; state: State }) {
         </span>
       </span>
       <span className="shrink-0 text-sub font-semibold">{wait <= 0 ? 'Now' : `in ${duration(wait)}`}</span>
-    </button>
-  )
-}
-function Tile({
-  icon,
-  name,
-  value,
-  unit,
-  hint,
-  action,
-  onClick,
-  fill,
-}: {
-  icon: React.ReactNode
-  name: string
-  value: number | undefined
-  unit: string
-  hint: string
-  action: string
-  onClick: () => void
-  fill?: number
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="tap relative flex h-30 flex-col justify-between overflow-hidden rounded-card bg-surface p-3.5 text-left"
-    >
-      {!!fill && (
-        <span
-          aria-hidden
-          className="absolute inset-x-0 bottom-0 bg-rope-soft transition-[height] duration-500 ease-out"
-          style={{ height: `${Math.min(1, fill) * 100}%` }}
-        />
-      )}
-      <span className="relative flex items-center gap-1.5 text-sub font-semibold">
-        <span className="text-rope-ink" aria-hidden>
-          {icon}
-        </span>
-        {name}
-      </span>
-      <span className="relative">
-        {value ? (
-          <>
-            <span className="text-head font-bold">
-              <Num value={value} digits={1} />
-            </span>{' '}
-            <span className="text-sub text-ink-2">{unit}</span>
-          </>
-        ) : (
-          <span className="text-sub text-ink-2">{hint}</span>
-        )}
-      </span>
-      <span className="sr-only">. {action}</span>
     </button>
   )
 }
@@ -444,7 +512,7 @@ function AskSheet({
   onClose,
   onSave,
 }: {
-  kind: 'sleep' | 'weight' | 'water'
+  kind: 'sleep' | 'weight'
   current: number | undefined
   onClose: () => void
   onSave: (n: number) => void

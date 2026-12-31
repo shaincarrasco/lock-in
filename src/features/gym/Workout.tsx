@@ -13,6 +13,7 @@ import { entryDone, musclesOf, nextOpen } from '../../lib/training.ts'
 import { bestSide, BodyMap, type Side } from '../../ui/BodyMap.tsx'
 import { cn } from '../../ui/cn.ts'
 import { go, useNow } from '../../ui/hooks.ts'
+import { Dial } from '../../ui/Dial.tsx'
 import { Button, Field, IconButton, Num } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { changeEntry, discard, finish, logSet, removeExercise, undoSet } from './actions.ts'
@@ -500,9 +501,29 @@ function WeightSheet({ open, onClose, index }: { open: boolean; onClose: () => v
         }}
         className="flex flex-col gap-4"
       >
+        <div className="rounded-card bg-surface pt-2 pb-1">
+          <Dial
+            label="Weight"
+            unit="lb"
+            min={0}
+            max={600}
+            step={2.5}
+            major={25}
+            value={entry.weight}
+            start={entry.weight}
+            onSet={(n) => {
+              setValue('')
+              changeEntry(index, (e) => ({ ...e, weight: n }))
+            }}
+          />
+        </div>
         <Field
           label={
-            ex.load === 'each hand' ? 'Pounds in each hand' : ex.load === 'added' ? 'Pounds added to bodyweight' : 'Pounds, bar included'
+            ex.load === 'each hand'
+              ? 'Or type pounds in each hand'
+              : ex.load === 'added'
+                ? 'Or type pounds added to bodyweight'
+                : 'Or type pounds, bar included'
           }
           inputMode="decimal"
           type="number"
@@ -512,9 +533,8 @@ function WeightSheet({ open, onClose, index }: { open: boolean; onClose: () => v
           placeholder={String(entry.weight)}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          autoFocus
         />
-        <Button type="submit">Save weight</Button>
+        <Button type="submit">Done</Button>
       </form>
     </Sheet>
   )

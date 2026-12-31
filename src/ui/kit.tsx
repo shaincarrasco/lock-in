@@ -45,11 +45,13 @@ export function Page({ title, action, children }: { title: string; action?: Reac
   )
 }
 export function Section({
+  id: anchor,
   title,
   action,
   children,
   className,
 }: {
+  id?: string
   title: string
   action?: ReactNode
   children: ReactNode
@@ -57,7 +59,7 @@ export function Section({
 }) {
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cn('mt-8', className)}>
+    <section id={anchor} aria-labelledby={id} className={cn('mt-8 scroll-mt-20', className)}>
       <div className="mb-2.5 flex min-h-8 items-center justify-between gap-3">
         <h2 id={id} className="text-title font-bold">
           {title}

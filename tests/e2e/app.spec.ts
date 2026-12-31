@@ -277,3 +277,87 @@ test('the workout screen fits inside Safari on a small phone', async ({ page }) 
   expect(more.y + more.height).toBeLessThanOrEqual(sets.y)
   expect(save.y + save.height).toBeLessThanOrEqual(640)
 })
+
+test('today is one scroll: a dial saves where it stops, and the rest is one tap each', async ({ page }) => {
+  await open(page)
+  const day = async () => Object.values((await saved(page)).days).at(-1) as Record<string, unknown>
+  const before = (await day()).sleep
+  const dial = page.getByRole('slider', { name: 'Sleep' })
+  await dial.hover()
+  await page.mouse.wheel(44, 0)
+  await page.clock.runFor(1000)
+  await expect.poll(async () => (await day()).sleep).not.toBe(before)
+  await dial.press('ArrowRight')
+  await page.clock.runFor(1000)
+  await expect(dial).toHaveAttribute('aria-valuenow', String((await day()).sleep))
+
+  await page.getByRole('button', { name: /Save 160 lb/ }).click()
+  expect((await day()).weight).toBe(160)
+  const water = Number((await day()).water ?? 0)
+  await page.getByRole('button', { name: 'Add 16 ounces of water' }).click()
+  expect((await day()).water).toBe(water + 16)
+  await page.getByRole('button', { name: 'Take Creatine' }).click()
+  await expect(page.getByRole('button', { name: 'Taken Creatine' })).toBeVisible()
+  await page.getByRole('button', { name: 'Study World History' }).click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await page.getByRole('checkbox', { name: /Problem set 4/ }).click()
+  await expect(page.getByText('Done: Problem set 4')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo' }).last().click()
+  await expect(page.getByRole('checkbox', { name: /Problem set 4/ })).toBeVisible()
+})
+
+test('just looking at Today saves nothing', async ({ page }) => {
+  await open(page, { seeded: false })
+  await page.evaluate(() => window.scrollTo(0, 2000))
+  await page.clock.runFor(2000)
+  expect(await page.evaluate(() => localStorage.getItem('lock-in'))).toBeNull()
+})
+
+test('reminders: turning them on sends a locked plan, and logging changes it', async ({ page }) => {
+  const key = Buffer.from(
+    await crypto.subtle.exportKey(
+      'raw',
+      (await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits'])).publicKey,
+    ),
+  )
+  await page.addInitScript((p256dh) => {
+    const sub = {
+      endpoint: 'https://web.push.apple.com/x',
+      unsubscribe: () => Promise.resolve(true),
+      toJSON: () => ({ keys: { p256dh, auth: 'BTBZMqHH6r4Tts7J_aSIgg' } }),
+    }
+    let now: typeof sub | null = null
+    PushManager.prototype.getSubscription = () => Promise.resolve(now as never)
+    PushManager.prototype.subscribe = () => Promise.resolve((now = sub) as never)
+    Notification.requestPermission = () => Promise.resolve('granted')
+  }, key.toString('base64url'))
+  const plans: { times: unknown[]; messages: string[]; now?: string }[] = []
+  await page.context().route('https://br-x-nag.compute.c-2.us-east-2.aws.neon.tech/', (route) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+    if (route.request().method() === 'PUT') {
+      expect(route.request().headers().authorization).toBe('Bearer pw')
+      plans.push(route.request().postDataJSON())
+    }
+    return route.fulfill({ status: 200, headers: cors, body: '{}' })
+  })
+  await open(page)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  const code = Buffer.from(`https://br-x-nag.compute.c-2.us-east-2.aws.neon.tech/ pw ${key.toString('base64url')}`).toString('base64url')
+  await page.getByLabel('Reminder code').fill('nonsense')
+  await page.getByRole('button', { name: 'Connect' }).click()
+  await expect(page.getByText(/not a full reminder code/)).toBeVisible()
+  await page.getByLabel('Reminder code').fill(code)
+  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByRole('switch', { name: 'Nag me until I log it' }).click()
+  await expect.poll(() => plans.length).toBe(1)
+  expect(plans[0]!.now).toBeTruthy()
+  expect(plans[0]!.times.length).toBeGreaterThan(100)
+  expect(JSON.stringify(plans[0])).not.toContain('Creatine')
+  await expect(page.getByText(/^Next today at/)).toBeVisible()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Take Creatine' }).click()
+  await page.clock.runFor(1000)
+  await expect.poll(() => plans.length).toBe(2)
+})

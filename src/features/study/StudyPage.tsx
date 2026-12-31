@@ -1,116 +1,33 @@
-import { BookOpen, Check, Pause, Play, Plus } from 'lucide-react'
+import { BookOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { diffDays, duration, relativeDay, splitDays, stopwatch, today as todayNow, weekOf } from '../../lib/dates.ts'
+import { duration, relativeDay, today as todayNow, weekOf } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
-import { getState, newId, setState, useStore } from '../../lib/store.ts'
-import { cn } from '../../ui/cn.ts'
-import { useNow, useToday } from '../../ui/hooks.ts'
-import { Button, Empty, Field, IconButton, List, Page, Rope, Row, Section, Select, TextButton } from '../../ui/kit.tsx'
+import { newId, setState, useStore } from '../../lib/store.ts'
+import { useToday } from '../../ui/hooks.ts'
+import { Button, Empty, Field, List, Page, Row, Section, Select, TextButton } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { Courses, Running, Task } from './parts.tsx'
 
 type Course = State['courses'][number]
 
-export function stopTimer(): void {
-  const t = getState().timer
-  if (!t) return
-  const minutes = Math.min(1440, Math.round((Date.now() - t.startedAt) / 60_000))
-  const parts = splitDays(t.startedAt, minutes).map((p) => ({ id: newId(), course: t.course, ...p }))
-  setState((s) => ({ timer: null, studied: [...s.studied, ...parts] }))
-  toast(minutes > 0 ? `Logged ${duration(minutes)}` : 'Under a minute, so nothing was logged')
-}
-const startTimer = (course: string) => {
-  if (getState().timer) stopTimer()
-  setState(() => ({ timer: { course, startedAt: Date.now() } }))
-}
-/** Tasks due within two days, or late. */
-export const dueSoon = (tasks: State['tasks'], day: string): number =>
-  tasks.filter((t) => !t.done && t.due && diffDays(day, t.due) <= 2).length
-
 export function StudyPage() {
   const day = useToday()
-  const { courses, studied, timer, tasks } = useStore((s) => s)
+  const { courses, studied, tasks } = useStore((s) => s)
   const [edit, setEdit] = useState<Course | 'new' | null>(null)
   const [adding, setAdding] = useState(false)
   const [showDone, setShowDone] = useState(false)
   const week = weekOf(day)
   const minutes = (id: string) => studied.filter((x) => x.course === id && week.includes(x.date)).reduce((t, x) => t + x.minutes, 0)
-  const running = courses.find((c) => c.id === timer?.course)
   const all = courses.reduce((t, c) => t + minutes(c.id), 0)
   const open = tasks.filter((t) => !t.done).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'))
   const done = tasks.filter((t) => t.done)
-  const toggle = (id: string) => setState((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) }))
-
-  const task = (t: State['tasks'][number]) => {
-    const late = !t.done && t.due !== null && t.due < day
-    const course = courses.find((c) => c.id === t.course)
-    return (
-      <li key={t.id} className="flex items-center">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={t.done}
-          onClick={() => toggle(t.id)}
-          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-sunken"
-        >
-          <span
-            className={cn(
-              'grid size-6 shrink-0 place-items-center rounded-full border-2',
-              t.done ? 'border-rope bg-rope text-on-rope' : 'border-ink-3',
-            )}
-          >
-            {t.done && <Check size={15} strokeWidth={3.5} aria-hidden />}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className={cn('block font-semibold', t.done && 'text-ink-2 line-through')}>{t.title}</span>
-            {course && <span className="block truncate text-sub text-ink-2">{course.name}</span>}
-          </span>
-          {t.due && (
-            <span className={cn('shrink-0 text-sub', late ? 'font-semibold text-bad' : 'text-ink-2')}>
-              {late ? `Late, ${relativeDay(t.due, day).toLowerCase()}` : relativeDay(t.due, day)}
-            </span>
-          )}
-        </button>
-        {t.done && (
-          <button
-            type="button"
-            onClick={() => setState((s) => ({ tasks: s.tasks.filter((x) => x.id !== t.id) }))}
-            className="tap mr-2 min-h-11 px-2 text-sub font-semibold text-bad"
-          >
-            Delete
-          </button>
-        )}
-      </li>
-    )
-  }
 
   return (
     <Page title="Study" action={courses.length > 0 && <span className="text-sub text-ink-2">{duration(all)} this week</span>}>
-      {running && timer && <Running name={running.name} since={timer.startedAt} />}
+      <Running />
       {courses.length ? (
-        <List>
-          {courses.map((c) => {
-            const on = timer?.course === c.id
-            return (
-              <li key={c.id} className="flex items-center gap-3 py-3 pr-3 pl-4">
-                <button type="button" onClick={() => setEdit(c)} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate font-semibold">{c.name}</span>
-                  <span className="mt-0.5 mb-2 block text-sub text-ink-2">
-                    {duration(minutes(c.id))} of {c.goal} h<span className="sr-only">. Edit</span>
-                  </span>
-                  <Rope thin value={minutes(c.id) / 60} goal={c.goal} label={`Hours on ${c.name}`} />
-                </button>
-                <IconButton
-                  label={on ? `Stop studying ${c.name}` : `Study ${c.name}`}
-                  className={cn('size-13', on ? 'bg-rope text-on-rope' : 'text-rope-ink')}
-                  onClick={() => (on ? stopTimer() : startTimer(c.id))}
-                >
-                  {on ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="translate-x-px" />}
-                </IconButton>
-              </li>
-            )
-          })}
-        </List>
+        <Courses onEdit={setEdit} />
       ) : (
         <Empty icon={<BookOpen size={28} />} text="Add a class, then press play when you start and pause when you stop.">
           <Button onClick={() => setEdit('new')}>Add a class</Button>
@@ -133,7 +50,11 @@ export function StudyPage() {
         }
       >
         {open.length ? (
-          <List>{open.map(task)}</List>
+          <List>
+            {open.map((t) => (
+              <Task key={t.id} task={t} />
+            ))}
+          </List>
         ) : (
           <p className="text-ink-2">
             {done.length ? 'All done. Nice.' : 'Homework, readings, exams. Add it and forget it until it is due.'}
@@ -144,7 +65,13 @@ export function StudyPage() {
             {showDone ? 'Hide' : 'Show'} {done.length} finished
           </Button>
         )}
-        {showDone && <List className="mt-1">{done.map(task)}</List>}
+        {showDone && (
+          <List className="mt-1">
+            {done.map((t) => (
+              <Task key={t.id} task={t} />
+            ))}
+          </List>
+        )}
       </Section>
 
       {edit && <CourseSheet course={edit === 'new' ? null : edit} onClose={() => setEdit(null)} />}
@@ -153,32 +80,7 @@ export function StudyPage() {
   )
 }
 
-function Running({ name, since }: { name: string; since: number }) {
-  const now = useNow(1000)
-  return (
-    <section aria-label="Study timer" className="mb-3 rounded-card bg-rope p-5 text-on-rope">
-      <p className="truncate font-semibold">{name}</p>
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <p role="timer" className="wide text-[3.25rem] leading-none font-extrabold">
-          {stopwatch(now - since)}
-        </p>
-        <button
-          type="button"
-          onClick={stopTimer}
-          className="tap flex min-h-12 items-center gap-2 rounded-control bg-on-rope px-5 font-semibold text-[#1f5bb5]"
-        >
-          <Pause size={18} fill="currentColor" aria-hidden />
-          Stop
-        </button>
-      </div>
-      {now - since > 4 * 3_600_000 && (
-        <p className="mt-3 text-sub">Still going after four hours. Stop it if you forgot, then fix the time in the class.</p>
-      )}
-    </section>
-  )
-}
-
-function CourseSheet({ course, onClose }: { course: Course | null; onClose: () => void }) {
+export function CourseSheet({ course, onClose }: { course: Course | null; onClose: () => void }) {
   const [name, setName] = useState(course?.name ?? '')
   const [goal, setGoal] = useState(String(course?.goal ?? 6))
   const logs = useStore((s) => s.studied)
@@ -270,7 +172,7 @@ function CourseSheet({ course, onClose }: { course: Course | null; onClose: () =
   )
 }
 
-function TaskSheet({ onClose }: { onClose: () => void }) {
+export function TaskSheet({ onClose }: { onClose: () => void }) {
   const courses = useStore((s) => s.courses)
   const [title, setTitle] = useState('')
   const [course, setCourse] = useState('')
