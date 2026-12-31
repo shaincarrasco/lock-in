@@ -1,0 +1,64 @@
+# Lock In
+
+A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind, no server. Everything is saved on the device.
+
+The test for every change: could someone do it one-handed, out of breath, in a basement with no signal?
+
+## Commands
+
+| Run             | What it does                                                                          |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`   | Work on it                                                                            |
+| `npm run check` | Everything CI runs. Has to pass before a commit                                       |
+| `npm run shots` | Screenshots of every section, light and dark (needs `npm run preview -- --port 4173`) |
+| `npm run guard` | Looks for keys, private data and banned styles                                        |
+
+Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
+
+## Where things go
+
+- `src/lib` rules and math. Plain functions, no React, unit tested.
+- `src/data` gyms, exercises, plan, nutrients. Facts carry a source.
+- `src/ui` shared parts. `src/features/<section>` screens.
+- `src/lib/store.ts` is the only way to read or change saved data.
+
+## Never
+
+- Put a name, schedule, key, setup code or real log in this repository. The page is public. Tests use made-up people.
+- Send data anywhere except the food photo to Anthropic, with the person's own key.
+- Change the shape of saved data without keeping old saves readable. Never rename an exercise or gym id.
+- Present a guess as a fact. Unsure equipment says so, photo nutrition says it is an estimate, and missing vitamin data says "no data", not 0.
+- Render text from outside as HTML.
+
+## Look
+
+Chalk and slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. The words to hold it to: calm, legible, tactile, restrained, native, fast.
+
+- **Color.** Only tokens from `src/index.css`. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
+- **Hierarchy.** One thing per screen is clearly the biggest. One filled button per area.
+- **Type.** Use the named sizes. Sentence case. The wide cut is for page titles and key numbers only. Numbers are tabular.
+- **Space.** 4 px grid, 20 px page margin, 12 px between cards, 32 px between sections.
+- **Shape.** Controls 12, cards 18, sheets 26. No card inside a card. Lists use hairlines, not boxes.
+- **Touch.** Targets at least 44 px, with a pressed state. Main actions sit in the lower half. Inputs at least 16 px, so iOS does not zoom.
+- **Motion.** 100 to 300 ms, only to show what changed or where something went. Respect reduced motion.
+- **Words.** Say what happens, in words a friend would use. No jargon, no exclamation marks, no instructions a better layout would make unnecessary.
+- **States.** Every screen has an empty state with a way forward. Every delete can be undone or asks twice.
+- **Both themes, always.** Text contrast at least 4.5 to 1.
+
+Not used here: all caps labels, monospace, gradients, glows, glass everywhere, emoji as icons, badges as decoration, rows of identical stat cards, icon buttons without a name.
+
+## Quality triggers
+
+These run on their own:
+
+- After every edit: Prettier and Oxlint on that file.
+- Before Claude says it is done: guard, types and unit tests.
+- On every push: all of that plus browser tests, accessibility in both themes, offline and an audit of dependencies. Only a green `main` is published.
+
+Do these yourself when the change calls for it:
+
+- Touched a screen: run `/look`.
+- Touched `schema.ts` or `transfer.ts`: test an old save and a backup round trip.
+- Touched `foodphoto.ts`: read the current Claude API docs first.
+- A function passes 60 lines or a file passes 400: split it.
+- An effect returns the value of a browser call: use braces. Newer Chrome returns promises from scroll calls, and React crashes on them.
