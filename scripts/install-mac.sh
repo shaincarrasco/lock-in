@@ -15,6 +15,9 @@ else
   git clone -q --depth 1 --branch gh-pages "$REPO" "$HOME_DIR/www/lock-in"
 fi
 
+# The bare address leads to the app too, with its name, for anything that lists local servers.
+echo '<!doctype html><title>Lock In</title><meta http-equiv="refresh" content="0; url=/lock-in/">' > "$HOME_DIR/www/index.html"
+
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cat > "$APP/Contents/MacOS/lock-in" <<LAUNCH
 #!/bin/bash
