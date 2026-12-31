@@ -1,12 +1,16 @@
 // Versions before this one waited for a tap on "Update" that was easy to miss, and stayed old. The first time this
 // version takes over it reloads them itself. Everything logged is already saved by then.
 const MOVED = 'lock-updates-itself'
+let replaces = false
+self.addEventListener('install', () => {
+  replaces = !!self.registration.active
+})
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       if (await caches.has(MOVED)) return
       await caches.open(MOVED)
-      if (!(await caches.keys()).some((k) => k.includes('precache'))) return
+      if (!replaces) return
       await self.clients.claim()
       // Not awaited: the page waits for this worker to finish starting, so waiting for the page would hang both.
       for (const page of await self.clients.matchAll({ type: 'window' })) page.navigate(page.url).catch(() => {})
