@@ -2,7 +2,7 @@ import { exerciseById } from '../data/exercises.ts'
 import { diffDays, type Day } from './dates.ts'
 import type { LoggedSet, Session } from './schema.ts'
 
-export type Past = { date: Day; sets: LoggedSet[] }
+export type Past = { date: Day; sets: LoggedSet[]; lo?: number; hi?: number }
 export type Next = { weight: number; target: number; why: string; isNew: boolean }
 
 /** Finished sets of one exercise, newest first. Machine history stays with its gym. */
@@ -11,22 +11,33 @@ export function historyFor(sessions: Session[], exerciseId: string, gym: string)
   return sessions
     .filter((s) => !perGym || s.gym === gym)
     .flatMap((s) => {
-      const sets = s.entries.filter((e) => e.exercise === exerciseId).flatMap((e) => e.done)
-      return sets.length ? [{ date: s.date, sets, at: s.startedAt }] : []
+      const entries = s.entries.filter((e) => e.exercise === exerciseId)
+      const sets = entries.flatMap((e) => e.done)
+      return sets.length ? [{ date: s.date, sets, lo: entries[0]!.lo, hi: entries[0]!.hi, at: s.startedAt }] : []
     })
     .sort((a, b) => b.at - a.at)
-    .map(({ date, sets }) => ({ date, sets }))
+    .map(({ date, sets, lo, hi }) => ({ date, sets, lo, hi }))
 }
 
 const topWeight = (p: Past) => Math.max(...p.sets.map((s) => s.weight))
-const repsAt = (p: Past, w: number) => p.sets.filter((s) => s.weight === w).reduce((t, s) => t + s.reps, 0)
+const averageAt = (p: Past, w: number) => {
+  const reps = p.sets.filter((s) => s.weight === w).map((s) => s.reps)
+  return reps.reduce((t, r) => t + r, 0) / reps.length
+}
+
+/** Day A may use 6 to 10 reps and day B 8 to 12. Each range follows its own weights once it has some. */
+export function sameRange(history: Past[], lo: number, hi: number): Past[] {
+  const same = history.filter((p) => p.lo === undefined || (p.lo === lo && p.hi === hi))
+  return same.length ? same : history
+}
 
 /**
  * Double progression: earn every rep in the range, then add weight.
  * The first rule that matches wins.
  */
-export function nextSet(exerciseId: string, lo: number, hi: number, planned: number, history: Past[], day: Day): Next {
+export function nextSet(exerciseId: string, lo: number, hi: number, planned: number, everything: Past[], day: Day): Next {
   const e = exerciseById(exerciseId)
+  const history = sameRange(everything, lo, hi)
   const last = history[0]
   if (!last) return { weight: e.start, target: lo, why: 'First time. Pick a weight you could lift for a few extra reps.', isNew: true }
 
@@ -38,7 +49,7 @@ export function nextSet(exerciseId: string, lo: number, hi: number, planned: num
   const missed = reps.filter((r) => r < lo).length
   const base = { isNew: false }
 
-  if (diffDays(last.date, day) >= 21) return { ...base, weight: down(w * 0.9), target: lo, why: 'Easing back in after a break.' }
+  if (diffDays(everything[0]!.date, day) >= 21) return { ...base, weight: down(w * 0.9), target: lo, why: 'Easing back in after a break.' }
   if (missed >= 2)
     return { ...base, weight: Math.min(w, down(w - e.step)), target: lo, why: 'A little lighter so every set lands in range.' }
   if (missed === 1) return { ...base, weight: w, target: lo, why: 'Same weight. Get every set into range.' }
@@ -49,7 +60,7 @@ export function nextSet(exerciseId: string, lo: number, hi: number, planned: num
     return { ...base, weight: w + e.step, target: lo, why: `You hit ${hi} on every set, so it goes up.` }
   }
   const [a, b, c] = history
-  if (a && b && c && [b, c].every((p) => topWeight(p) === w) && repsAt(a, w) <= repsAt(b, w) && repsAt(b, w) <= repsAt(c, w))
+  if (a && b && c && [b, c].every((p) => topWeight(p) === w) && averageAt(a, w) <= averageAt(b, w) && averageAt(b, w) <= averageAt(c, w))
     return { ...base, weight: down(w * 0.9), target: lo, why: 'Stuck for three sessions. Drop back and build up again.' }
   return { ...base, weight: w, target: Math.min(hi, lightest + 1), why: 'Same weight, one more rep than last time.' }
 }

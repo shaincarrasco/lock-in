@@ -5,7 +5,7 @@ import { exerciseById } from '../../data/exercises.ts'
 import { gymById } from '../../data/gyms.ts'
 import { FOCUS_INFO } from '../../data/plan.ts'
 import { countdown, duration, stopwatch } from '../../lib/dates.ts'
-import { historyFor, isRecord, volume } from '../../lib/progression.ts'
+import { historyFor, isRecord, sameRange, volume } from '../../lib/progression.ts'
 import { typeDigit, WAIT_MS } from '../../lib/reps.ts'
 import type { Entry, Session } from '../../lib/schema.ts'
 import { getState, setState, useStore } from '../../lib/store.ts'
@@ -162,7 +162,7 @@ function Live({ session }: { session: Session }) {
   const ex = exerciseById(entry.exercise)
   const muscles = musclesOf([entry.exercise])
   const side = flip?.id === entry.exercise ? flip.side : bestSide(muscles.main)
-  const last = historyFor(getState().sessions, entry.exercise, session.gym)[0]
+  const last = sameRange(historyFor(getState().sessions, entry.exercise, session.gym), entry.lo, entry.hi)[0]
   const change = (by: number) => changeEntry(i, (e) => ({ ...e, weight: Math.max(0, e.weight + by) }))
 
   return (
@@ -348,6 +348,7 @@ function Live({ session }: { session: Session }) {
         open={sheet === 'swap'}
         onClose={() => setSheet(null)}
         index={i}
+        onSwapped={() => jump(entry.done.length ? i + 1 : i)}
         onRemove={() => {
           removeExercise(i)
           setSheet(null)
@@ -366,13 +367,7 @@ function Live({ session }: { session: Session }) {
           <Button onClick={finishAndGo} disabled={!entries.some((e) => e.done.length)}>
             Finish and save
           </Button>
-          <Button
-            look="danger"
-            onClick={() => {
-              discard()
-              go('gym')
-            }}
-          >
+          <Button look="danger" onClick={discard}>
             Delete this workout
           </Button>
         </div>

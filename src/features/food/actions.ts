@@ -1,5 +1,6 @@
 import type { Food } from '../../lib/foods.ts'
 import type { MealItem } from '../../lib/foodphoto.ts'
+import { timesPortion } from '../../lib/portion.ts'
 import { scale } from '../../data/nutrients.ts'
 import type { Day } from '../../lib/dates.ts'
 import type { FoodEntry, SavedFood } from '../../lib/schema.ts'
@@ -36,7 +37,7 @@ export const addSaved = (date: Day, f: SavedFood, times = 1): void =>
     {
       ...base(date),
       name: f.name,
-      portion: times === 1 ? f.portion : `${times} × ${f.portion}`,
+      portion: timesPortion(f.portion, times),
       ref: f.id,
       amounts: f.amounts.map((v) => (v === null ? null : v * times)),
       source: f.supplement ? 'supplement' : 'custom',
@@ -47,13 +48,13 @@ export const repeat = (date: Day, e: FoodEntry): void => {
   add([{ ...rest, ...base(date) }])
 }
 /** Changes the amount of something already logged. Nutrients scale with it. */
-export const resize = (id: string, factor: number, portion: string): void =>
+export const resize = (id: string, factor: number): void =>
   setState((s) => ({
     foods: s.foods.map((f) =>
       f.id === id
         ? {
             ...f,
-            portion,
+            portion: timesPortion(f.portion, factor),
             ...(f.grams !== undefined && { grams: f.grams * factor }),
             amounts: f.amounts.map((v) => (v === null ? null : v * factor)),
           }
@@ -63,4 +64,8 @@ export const resize = (id: string, factor: number, portion: string): void =>
 export const removeFood = (e: FoodEntry): void => {
   setState((s) => ({ foods: s.foods.filter((f) => f.id !== e.id) }))
   toast(`Removed ${e.name}`, { action: { label: 'Undo', onClick: () => setState((s) => ({ foods: [...s.foods, e] })) } })
+}
+export const removeSaved = (f: SavedFood): void => {
+  setState((s) => ({ saved: s.saved.filter((x) => x.id !== f.id) }))
+  toast(`Removed ${f.name}`, { action: { label: 'Undo', onClick: () => setState((s) => ({ saved: [...s.saved, f] })) } })
 }

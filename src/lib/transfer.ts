@@ -107,13 +107,25 @@ function fromSchedule(s: z.infer<typeof ScheduleSchema>): { events: CalendarEven
     if (!from) continue
     const last = new Date(`${d.end ?? from}T12:00`)
     for (const x = new Date(`${from}T12:00`); x <= last; x.setDate(x.getDate() + 1))
-      events.push(allDay(`off-${toDay(x)}`, toDay(x), d.title))
+      events.push(allDay(`off-${toDay(x)}-${d.title}`.slice(0, 80), toDay(x), d.title))
   }
-  for (const d of s.deadlines) events.push(allDay(`due-${d.date}`, d.date, d.title))
+  for (const d of s.deadlines) events.push(allDay(`due-${d.date}-${d.title}`.slice(0, 80), d.date, d.title))
   return {
     events: z.array(EventSchema).parse(events),
-    courses: s.classes.map((c) => ({ id: c.id, name: `${c.code} ${c.title}`, goal: 6 })),
+    courses: s.classes.map((c) => ({ id: c.id, name: `${c.code} ${c.title}`.slice(0, 120), goal: 6 })),
   }
+}
+
+/** Outlook ids are long and start alike, so cutting them would mix events up. */
+function shortId(s: string): string {
+  if (s.length <= 60) return s
+  let a = 7
+  let b = 31
+  for (let i = 0; i < s.length; i++) {
+    a = Math.imul(a ^ s.charCodeAt(i), 2654435761)
+    b = Math.imul(b ^ s.charCodeAt(i), 1597334677)
+  }
+  return `ics-${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`
 }
 
 const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
@@ -121,6 +133,8 @@ const DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
 export function parseIcs(text: string): CalendarEvent[] {
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
   const out: CalendarEvent[] = []
+  // One moved class out of a weekly series replaces the original.
+  const changed: CalendarEvent[] = []
   let cur: Record<string, string> | null = null
   let skip: string[] = []
   const stamp = (v: string): { date: Date; timed: boolean } => {
@@ -146,7 +160,8 @@ export function parseIcs(text: string): CalendarEvent[] {
       if (cur.DTSTART) {
         const s = stamp(cur.DTSTART)
         const end = cur.DTEND ? stamp(cur.DTEND) : null
-        const uid = (cur.UID ?? `${cur.DTSTART}-${cur.SUMMARY}`).slice(0, 60)
+        const uid = shortId(cur.UID ?? `${cur.DTSTART}-${cur.SUMMARY}`)
+        const moved = cur['RECURRENCE-ID'] ? toDay(stamp(cur['RECURRENCE-ID']).date) : null
         const rule = Object.fromEntries(
           (cur.RRULE ?? '')
             .split(';')
@@ -158,31 +173,38 @@ export function parseIcs(text: string): CalendarEvent[] {
           const days = rule.BYDAY ? rule.BYDAY.split(',').map((d) => DAYS.indexOf(d)) : [s.date.getDay()]
           const until = rule.UNTIL ? stamp(rule.UNTIL).date : null
           if (until && !rule.UNTIL!.includes('T')) until.setHours(23, 59)
-          const max = rule.COUNT ? Number(rule.COUNT) : 400
+          const max = rule.COUNT ? Number(rule.COUNT) : Infinity
+          // A class that began years ago still shows, up to a year ahead.
+          const horizon = new Date(Math.max(Date.now(), s.date.getTime()) + 371 * 86_400_000)
+          let count = 0
           const every = Number(rule.INTERVAL ?? 1)
           const week0 = new Date(s.date)
           week0.setDate(week0.getDate() - ((week0.getDay() + 6) % 7))
-          for (let i = 0; i < 7 * 53 && dates.length < max; i++) {
+          for (let i = 0; count < max; i++) {
             const d = new Date(s.date)
             d.setDate(d.getDate() + i)
-            if (until && d > until) break
+            if ((until && d > until) || d > horizon) break
             const w = Math.floor(Math.round((d.getTime() - week0.getTime()) / 86_400_000) / 7)
-            if (days.includes(d.getDay()) && w % every === 0) dates.push(d)
+            if (days.includes(d.getDay()) && w % every === 0) {
+              count++
+              if (d.getTime() > Date.now() - 60 * 86_400_000) dates.push(d)
+            }
           }
         } else dates.push(s.date)
         for (const d of dates) {
           const date = toDay(d)
           if (skip.includes(date)) continue
-          out.push({
-            id: `${uid}-${date}`,
-            ...(dates.length > 1 && { series: uid }),
+          const event: CalendarEvent = {
+            id: `${uid}-${moved ?? date}`,
+            ...((rule.FREQ || moved) && { series: uid }),
             type: 'event',
             title: clean(cur.SUMMARY).slice(0, 200) || 'Untitled',
             date,
             start: s.timed ? hm(d) : null,
             end: s.timed && end ? hm(end.date) : null,
             location: clean(cur.LOCATION).slice(0, 300),
-          })
+          }
+          ;(moved ? changed : out).push(event)
         }
       }
       cur = null
@@ -199,8 +221,9 @@ export function parseIcs(text: string): CalendarEvent[] {
       )
     else cur[key] = line.slice(i + 1)
   }
-  if (!out.length) throw new ImportError('No events found in that calendar file.')
-  return z.array(EventSchema).parse(out)
+  const events = [...new Map([...out, ...changed].map((e) => [e.id, e])).values()]
+  if (!events.length) throw new ImportError('No events found in that calendar file.')
+  return z.array(EventSchema).parse(events)
 }
 
 /** Re-importing replaces the same events instead of doubling them. */

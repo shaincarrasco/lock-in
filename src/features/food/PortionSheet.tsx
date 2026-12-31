@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CARBS, FAT, KCAL, PROTEIN, scale, show, type Amounts } from '../../data/nutrients.ts'
 import type { Day } from '../../lib/dates.ts'
+import { timesPortion } from '../../lib/portion.ts'
 import type { Food } from '../../lib/foods.ts'
 import { cn } from '../../ui/cn.ts'
 import { Button, Field } from '../../ui/kit.tsx'
@@ -36,7 +37,7 @@ export function PortionSheet({ food, day, onClose, onAdded }: { food: Food; day:
   const [times, setTimes] = useState(1)
   const [typed, setTyped] = useState('')
   const grams = typed ? Number(typed) || 0 : food.grams * times
-  const portion = typed ? `${typed} g` : times === 1 ? food.portion : `${label(times)} × ${food.portion}`
+  const portion = typed ? `${typed} g` : timesPortion(food.portion, times)
   return (
     <Sheet
       open

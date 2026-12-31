@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { emptyState, StateSchema, type DayLog, type State } from './schema.ts'
+import { emptyState, readState, type DayLog, type State } from './schema.ts'
 import type { Day } from './dates.ts'
 
 const KEY = 'lock-in'
@@ -8,6 +8,16 @@ const BROKEN_KEY = 'lock-in-unreadable'
 let state: State = load()
 let failed = false
 const listeners = new Set<() => void>()
+
+/** Never throw away data we cannot read: keep the original where it can be recovered. */
+function park(raw: string) {
+  try {
+    localStorage.setItem(BROKEN_KEY, raw)
+  } catch {
+    // No room for a second copy. The original stays until the next save.
+  }
+}
+export const forgetParked = (): void => localStorage.removeItem(BROKEN_KEY)
 
 function load(): State {
   let raw: string | null = null
@@ -18,14 +28,13 @@ function load(): State {
   }
   if (!raw) return emptyState()
   try {
-    const parsed = StateSchema.safeParse({ ...emptyState(), ...JSON.parse(raw) })
-    if (parsed.success) return parsed.data
+    const save = readState(JSON.parse(raw))
+    if (save.damaged) park(raw)
+    return save.state
   } catch {
-    // Not JSON. Fall through and keep a copy.
+    park(raw)
+    return emptyState()
   }
-  // Never throw away data we cannot read: park it where it can be recovered.
-  localStorage.setItem(BROKEN_KEY, raw)
-  return emptyState()
 }
 
 export const getState = (): State => state

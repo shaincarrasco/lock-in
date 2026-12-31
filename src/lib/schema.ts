@@ -2,8 +2,13 @@ import { z } from 'zod'
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-const text = (max = 200) => z.string().max(max)
-const id = text(80).min(1)
+/** Long text is cut, never refused: one long label must not make a whole save unreadable. */
+const text = (max = 200, min = 0) =>
+  z
+    .string()
+    .min(min)
+    .transform((s) => s.slice(0, max))
+const id = text(80, 1)
 const amount = z.number().finite().min(0).max(1_000_000)
 const focus = z.enum(['push', 'pull', 'legs'])
 
@@ -17,7 +22,7 @@ export const EntrySchema = z.object({
   rest: z.number().int().min(0).max(900),
   weight: amount,
   target: z.number().int().min(1).max(100),
-  done: z.array(SetSchema).max(40),
+  done: z.array(SetSchema),
 })
 export const SessionSchema = z.object({
   id,
@@ -27,15 +32,15 @@ export const SessionSchema = z.object({
   variant: z.enum(['A', 'B']),
   startedAt: z.number(),
   endedAt: z.number().nullable(),
-  entries: z.array(EntrySchema).max(30),
+  entries: z.array(EntrySchema),
 })
 export const FoodEntrySchema = z.object({
   id,
   date: day,
   at: z.number(),
-  name: text().min(1),
+  name: text(200, 1),
   portion: text(80),
-  amounts: z.array(z.number().finite().min(0).nullable()).max(60),
+  amounts: z.array(z.number().finite().min(0).nullable()),
   source: z.enum(['usda', 'photo', 'custom', 'supplement']),
   ref: text(80).optional(),
   grams: amount.optional(),
@@ -43,16 +48,16 @@ export const FoodEntrySchema = z.object({
 })
 export const SavedFoodSchema = z.object({
   id,
-  name: text().min(1),
+  name: text(200, 1),
   portion: text(80),
-  amounts: z.array(z.number().finite().min(0).nullable()).max(60),
+  amounts: z.array(z.number().finite().min(0).nullable()),
   supplement: z.boolean(),
 })
 export const EventSchema = z.object({
   id,
   series: text(80).optional(),
   type: z.enum(['class', 'workout', 'event']),
-  title: text().min(1),
+  title: text(200, 1),
   date: day,
   start: time.nullable(),
   end: time.nullable(),
@@ -68,11 +73,8 @@ export const DayLogSchema = z.object({
   weight: amount.optional(),
   mood: z.number().int().min(1).max(5).optional(),
   energy: z.number().int().min(1).max(5).optional(),
-  habits: z.array(id).max(60).optional(),
-  notes: z
-    .array(z.object({ id, at: z.number(), text: text(500), minutes: amount.optional() }))
-    .max(500)
-    .optional(),
+  habits: z.array(id).optional(),
+  notes: z.array(z.object({ id, at: z.number(), text: text(500), minutes: amount.optional() })).optional(),
 })
 
 export const StateSchema = z.object({
@@ -90,11 +92,11 @@ export const StateSchema = z.object({
   foods: z.array(FoodEntrySchema),
   saved: z.array(SavedFoodSchema),
   days: z.record(day, DayLogSchema),
-  habits: z.array(z.object({ id, name: text(60).min(1) })).max(60),
-  courses: z.array(z.object({ id, name: text(120).min(1), goal: z.number().min(0).max(80) })).max(40),
+  habits: z.array(z.object({ id, name: text(60, 1) })),
+  courses: z.array(z.object({ id, name: text(120, 1), goal: z.number().min(0).max(80) })),
   studied: z.array(z.object({ id, course: id, date: day, minutes: amount })),
   timer: z.object({ course: id, startedAt: z.number() }).nullable(),
-  tasks: z.array(z.object({ id, title: text().min(1), course: text(80).nullable(), due: day.nullable(), done: z.boolean() })),
+  tasks: z.array(z.object({ id, title: text(200, 1), course: text(80).nullable(), due: day.nullable(), done: z.boolean() })),
   events: z.array(EventSchema),
   backedUpAt: z.number().nullable(),
 })
@@ -133,3 +135,27 @@ export const emptyState = (): State => ({
   events: [],
   backedUpAt: null,
 })
+
+/** Reads a save. If part of it is damaged, keeps everything that is not. */
+export function readState(raw: unknown): { state: State; damaged: boolean } {
+  const base = emptyState()
+  if (typeof raw !== 'object' || raw === null) return { state: base, damaged: true }
+  const all = StateSchema.safeParse({ ...base, ...raw })
+  if (all.success) return { state: all.data, damaged: false }
+  const saved = raw as Record<string, unknown>
+  const out: Record<string, unknown> = { ...base }
+  for (const [key, field] of Object.entries(StateSchema.shape)) {
+    const value = saved[key]
+    if (value === undefined) continue
+    const whole = field.safeParse(value)
+    if (whole.success) out[key] = whole.data
+    else if (Array.isArray(value) && key !== 'week')
+      out[key] = value.flatMap((x) => {
+        const one = field.safeParse([x])
+        return one.success ? (one.data as unknown[]) : []
+      })
+    else if (key === 'days' && typeof value === 'object' && value !== null)
+      out[key] = Object.assign({}, ...Object.entries(value).map(([d, x]) => field.safeParse({ [d]: x }).data ?? {}))
+  }
+  return { state: out as State, damaged: true }
+}

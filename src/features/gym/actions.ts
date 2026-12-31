@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { today } from '../../lib/dates.ts'
 import type { Focus } from '../../data/plan.ts'
 import type { Entry, Session } from '../../lib/schema.ts'
@@ -48,7 +49,7 @@ export const swapExercise = (i: number, exercise: string): void =>
   })
 export const removeExercise = (i: number): void => change((a) => ({ ...a, entries: a.entries.filter((_, k) => k !== i) }))
 export const switchGym = (gym: string): void =>
-  setState((s) => ({ gym, ...(s.active && { active: moveSession(s.active, gym, s.sessions, s.checks) }) }))
+  setState((s) => ({ gym, ...(s.active && s.active.gym !== gym && { active: moveSession(s.active, gym, s.sessions, s.checks) }) }))
 
 export function finish(): void {
   setState((s) => {
@@ -58,8 +59,23 @@ export function finish(): void {
     return {
       active: null,
       restUntil: null,
-      sessions: entries.length ? [...s.sessions, { ...a, entries, endedAt: Date.now() }] : s.sessions,
+      sessions: entries.length
+        ? [...s.sessions, { ...a, entries, endedAt: Math.max(...entries.flatMap((e) => e.done.map((d) => d.at))) }]
+        : s.sessions,
     }
   })
 }
-export const discard = (): void => setState(() => ({ active: null, restUntil: null }))
+export function discard(): void {
+  const before = getState().active
+  setState(() => ({ active: null, restUntil: null }))
+  go('gym')
+  toast('Workout deleted', {
+    action: {
+      label: 'Undo',
+      onClick: () => {
+        if (!getState().active) setState(() => ({ active: before }))
+        go('workout')
+      },
+    },
+  })
+}

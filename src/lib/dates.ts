@@ -71,3 +71,13 @@ export const stopwatch = (ms: number): string => {
   const h = Math.floor(s / 3600)
   return h ? `${h}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`
 }
+/** Minutes from a moment on, split at midnight so each day gets its own. */
+export function splitDays(start: number, minutes: number): { date: Day; minutes: number }[] {
+  const d = new Date(start)
+  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()
+  const first = Math.min(minutes, Math.round((midnight - start) / 60_000))
+  return [
+    { date: toDay(d), minutes: first },
+    { date: toDay(new Date(midnight)), minutes: minutes - first },
+  ].filter((p) => p.minutes > 0)
+}

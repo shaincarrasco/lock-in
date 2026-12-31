@@ -9,6 +9,7 @@ import { clock, duration, longDate, timeOf, type Day } from '../../lib/dates.ts'
 import { parseQuick } from '../../lib/quicklog.ts'
 import type { DayLog, State } from '../../lib/schema.ts'
 import { getState, newId, updateDay, useStore } from '../../lib/store.ts'
+import { undoDay } from '../../lib/undo.ts'
 import { planFor } from '../../lib/training.ts'
 import { cn } from '../../ui/cn.ts'
 import { go, useNow, useToday } from '../../ui/hooks.ts'
@@ -20,8 +21,9 @@ import { activity, Consistency } from './Consistency.tsx'
 
 const change = (day: Day, message: string, f: (d: DayLog) => DayLog) => {
   const before = getState().days[day] ?? {}
-  updateDay(day, f)
-  toast(message, { action: { label: 'Undo', onClick: () => updateDay(day, () => before) } })
+  const after = f(before)
+  updateDay(day, () => after)
+  toast(message, { action: { label: 'Undo', onClick: () => updateDay(day, (now) => undoDay(before, after, now)) } })
 }
 export function quickLog(text: string, day: Day): void {
   const q = parseQuick(text)

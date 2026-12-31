@@ -6,6 +6,7 @@ import { editEvent, removeEvent, repeatWeekly, type Scope } from '../../lib/cale
 import { addDays, fromMin, toMin } from '../../lib/dates.ts'
 import type { CalendarEvent } from '../../lib/schema.ts'
 import { getState, newId, setState, useStore } from '../../lib/store.ts'
+import { undoEvents } from '../../lib/undo.ts'
 import { Button, Field, Note, Select } from '../../ui/kit.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -53,7 +54,7 @@ export function EventSheet({ initial, onClose }: { initial: CalendarEvent | Draf
   const undoable = (message: string, next: CalendarEvent[]) => {
     const before = getState().events
     setState(() => ({ events: next }))
-    toast(message, { action: { label: 'Undo', onClick: () => setState(() => ({ events: before })) } })
+    toast(message, { action: { label: 'Undo', onClick: () => setState((s) => ({ events: undoEvents(before, next, s.events) })) } })
     onClose()
   }
   const save = () => {

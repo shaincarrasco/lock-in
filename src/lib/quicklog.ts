@@ -11,7 +11,7 @@ const ML_PER_OZ = 29.5735
 const r1 = (n: number) => Math.round(n * 10) / 10
 
 function hours(s: string): number | null {
-  const hm = s.match(/^(\d{1,2})\s*(?:h|hr|hrs|hours?|:)\s*(\d{1,2})\s*(?:m|min)?$/)
+  const hm = s.match(/^(\d{1,2})\s*(?:h|hr|hrs|hours?|:)\s*(\d{1,2})\s*(?:m|mins?|minutes?)?$/)
   if (hm) return r1(Number(hm[1]) + Number(hm[2]) / 60)
   const h = s.match(new RegExp(`^${NUM}\\s*(?:h|hr|hrs|hours?)?$`))
   return h ? Number(h[1]) : null
@@ -57,7 +57,9 @@ export function parseQuick(input: string): Quick | null {
   m = t.match(new RegExp(`^(.+?)\\s+(?:for )?${NUM}\\s*(m|mins?|minutes?|h|hrs?|hours?)$`))
   if (m) {
     const minutes = Math.round(Number(m[2]) * (m[3]!.startsWith('h') ? 60 : 1))
-    if (minutes > 0 && minutes <= 1440) return { kind: 'note', text: text.slice(0, m[1]!.length), minutes }
+    // "ran 800m" is a distance.
+    if (minutes > 0 && minutes <= 1440 && !(m[3] === 'm' && minutes > 300))
+      return { kind: 'note', text: text.slice(0, m[1]!.length), minutes }
   }
   return note
 }

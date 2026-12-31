@@ -2,7 +2,8 @@ import { Camera, Image as ImageIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { analyze, getKey, readPasted, SHARE_PROMPT, shrink, type Meal, type MealItem } from '../../lib/foodphoto.ts'
 import type { Day } from '../../lib/dates.ts'
-import { total } from '../../data/nutrients.ts'
+import { timesPortion } from '../../lib/portion.ts'
+import { calories, total } from '../../data/nutrients.ts'
 import { cn } from '../../ui/cn.ts'
 import { Button, Field, Note } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -38,8 +39,11 @@ function Body({ day, onClose }: { day: Day; onClose: () => void }) {
     [],
   )
 
-  const run = async (jpeg: string, photo: string) => {
-    const c = (job.current = new AbortController())
+  const start = () => {
+    job.current?.abort()
+    return (job.current = new AbortController())
+  }
+  const run = async (jpeg: string, photo: string, c = start()) => {
     setStep({ at: 'reading', photo })
     try {
       const meal = await analyze(jpeg, hint, c.signal)
@@ -51,11 +55,14 @@ function Body({ day, onClose }: { day: Day; onClose: () => void }) {
   const pick = async (file: File | undefined) => {
     if (!file) return
     setError('')
+    const c = start()
     try {
       const jpeg = await shrink(file)
+      // Closed while the photo was being shrunk: send nothing.
+      if (c.signal.aborted) return
       if (url.current) URL.revokeObjectURL(url.current)
       url.current = URL.createObjectURL(file)
-      await run(jpeg, url.current)
+      await run(jpeg, url.current, c)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That photo could not be opened.')
     }
@@ -220,7 +227,7 @@ function Review({
     .map(({ item, times }) => ({
       ...item,
       grams: item.grams * times,
-      portion: times === 1 ? item.portion : `${times} × ${item.portion}`,
+      portion: timesPortion(item.portion, times),
       amounts: item.amounts.map((v) => (v === null ? null : v * times)),
     }))
   const set = (i: number, c: Partial<(typeof items)[number]>) => setItems((xs) => xs.map((x, k) => (k === i ? { ...x, ...c } : x)))
@@ -242,7 +249,7 @@ function Review({
               <div className="min-w-0">
                 <p className="font-semibold">{item.name}</p>
                 <p className="text-sub text-ink-2">
-                  {item.portion}, about {Math.round(item.grams * times)} g, {Math.round((item.amounts[0] ?? 0) * times)} cal
+                  {item.portion}, about {Math.round(item.grams * times)} g, {calories(item.amounts, times)}
                 </p>
               </div>
               <button

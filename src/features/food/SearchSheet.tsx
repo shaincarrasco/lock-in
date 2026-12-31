@@ -5,7 +5,7 @@ import { COMMON, loadAll, search, type Food } from '../../lib/foods.ts'
 import { useStore } from '../../lib/store.ts'
 import { Button, List, Note, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { KCAL, PROTEIN, scale, show } from '../../data/nutrients.ts'
+import { calories, KCAL, PROTEIN, scale, show } from '../../data/nutrients.ts'
 import { addSaved } from './actions.ts'
 import { CustomFoodSheet } from './CustomFoodSheet.tsx'
 import { PortionSheet } from './PortionSheet.tsx'
@@ -72,7 +72,7 @@ export function SearchSheet({ open, day, onClose }: { open: boolean; day: Day; o
                   <Row
                     key={f.id}
                     title={f.name}
-                    detail={`${f.portion}, ${show(f.amounts[KCAL] ?? 0)} cal`}
+                    detail={`${f.portion}, ${calories(f.amounts)}`}
                     onClick={() => {
                       addSaved(day, f)
                       close()

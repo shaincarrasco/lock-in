@@ -15,7 +15,10 @@ import { EventSheet } from './EventSheet.tsx'
 const HOUR = 56
 export function CalendarPage() {
   const today = useToday()
-  const [day, setDay] = useState(today)
+  // Nothing picked means today, so the page moves on at midnight.
+  const [picked, setPicked] = useState<string | null>(null)
+  const day = picked ?? today
+  const setDay = (d: string) => setPicked(d === today ? null : d)
   const [way, setWay] = useState(1)
   const events = useStore((s) => s.events)
   const [edit, setEdit] = useState<CalendarEvent | { date: string; start: string } | null>(null)

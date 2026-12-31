@@ -8,7 +8,19 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { swapExercise } from './actions.ts'
 import { loadText } from './format.ts'
 
-export function SwapSheet({ open, onClose, index, onRemove }: { open: boolean; onClose: () => void; index: number; onRemove: () => void }) {
+export function SwapSheet({
+  open,
+  onClose,
+  index,
+  onRemove,
+  onSwapped,
+}: {
+  open: boolean
+  onClose: () => void
+  index: number
+  onRemove: () => void
+  onSwapped: () => void
+}) {
   const active = useStore((s) => s.active)
   const checks = useStore((s) => s.checks)
   const sessions = useStore((s) => s.sessions)
@@ -34,6 +46,7 @@ export function SwapSheet({ open, onClose, index, onRemove }: { open: boolean; o
               trail={loadText(e, nextSet(e.id, entry.lo, entry.hi, entry.sets, historyFor(sessions, e.id, active.gym), active.date).weight)}
               onClick={() => {
                 swapExercise(index, e.id)
+                onSwapped()
                 onClose()
               }}
             />

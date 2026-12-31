@@ -1,7 +1,7 @@
 import { BookOpen, Check, Pause, Play, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { diffDays, duration, relativeDay, stopwatch, today as todayNow, weekOf } from '../../lib/dates.ts'
+import { diffDays, duration, relativeDay, splitDays, stopwatch, today as todayNow, weekOf } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
 import { getState, newId, setState, useStore } from '../../lib/store.ts'
 import { cn } from '../../ui/cn.ts'
@@ -14,12 +14,9 @@ type Course = State['courses'][number]
 export function stopTimer(): void {
   const t = getState().timer
   if (!t) return
-  const minutes = Math.round((Date.now() - t.startedAt) / 60_000)
-  setState((s) => ({
-    timer: null,
-    studied:
-      minutes > 0 ? [...s.studied, { id: newId(), course: t.course, date: todayNow(), minutes: Math.min(minutes, 1440) }] : s.studied,
-  }))
+  const minutes = Math.min(1440, Math.round((Date.now() - t.startedAt) / 60_000))
+  const parts = splitDays(t.startedAt, minutes).map((p) => ({ id: newId(), course: t.course, ...p }))
+  setState((s) => ({ timer: null, studied: [...s.studied, ...parts] }))
   toast(minutes > 0 ? `Logged ${duration(minutes)}` : 'Under a minute, so nothing was logged')
 }
 const startTimer = (course: string) => {

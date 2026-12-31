@@ -3,9 +3,9 @@ import { toast } from 'sonner'
 import { NUTRIENTS } from '../../data/nutrients.ts'
 import { FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { shortDate, toDay, today, WEEKDAYS } from '../../lib/dates.ts'
-import { getKey } from '../../lib/foodphoto.ts'
+import { getKey, setKey } from '../../lib/foodphoto.ts'
 import { emptyState, type State } from '../../lib/schema.ts'
-import { getState, newId, replaceState, setState, useStore } from '../../lib/store.ts'
+import { forgetParked, getState, newId, replaceState, setState, useStore } from '../../lib/store.ts'
 import { pack } from '../../lib/transfer.ts'
 import { Button, Field, List, Row } from '../../ui/kit.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
@@ -54,7 +54,9 @@ function Body({ onClose }: { onClose: () => void }) {
   }
   const copyCode = async () => {
     try {
-      await navigator.clipboard.writeText(await pack(getState()))
+      // Safari only allows copying inside the tap itself, so it gets a promise instead of waiting for the text.
+      const text = pack(getState()).then((t) => new Blob([t], { type: 'text/plain' }))
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })])
       done()
       toast('Copied. Paste it under Import on the other device.')
     } catch {
@@ -192,6 +194,8 @@ function Body({ onClose }: { onClose: () => void }) {
             onClick={() => {
               if (!sure) return setSure(true)
               replaceState(emptyState())
+              setKey('')
+              forgetParked()
               onClose()
               toast('Everything was erased')
             }}

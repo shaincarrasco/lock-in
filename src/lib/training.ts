@@ -1,6 +1,6 @@
 import { equipmentAt, gymById, type EquipmentChecks } from '../data/gyms.ts'
-import { exerciseById } from '../data/exercises.ts'
-import { buildWorkout, FOCUSES, type Focus, type Variant } from '../data/plan.ts'
+import { exerciseById, type Slot } from '../data/exercises.ts'
+import { buildWorkout, FOCUSES, optionsFor, type Focus, type Variant } from '../data/plan.ts'
 import { weekday, weekOf, type Day } from './dates.ts'
 import { historyFor, nextSet } from './progression.ts'
 import type { CalendarEvent, Entry, Session, State } from './schema.ts'
@@ -67,14 +67,26 @@ export function startSession(
   }
 }
 
-/** Moving gyms mid-workout keeps finished sets and re-plans only what is untouched. */
+/**
+ * Fits a workout in progress to a gym. Finished sets, order and skips stay. A new gym picks its own best
+ * exercise for each slot not started yet. The same gym only replaces what its equipment can no longer do.
+ */
 export function moveSession(session: Session, gym: string, sessions: Session[], checks: EquipmentChecks): Session {
-  const plan = buildWorkout(session.focus, session.variant, equipmentAt(gym, checks))
-  const started = session.entries.filter((e) => e.done.length)
-  const rest = plan
-    .filter((p) => !started.some((e) => e.slot === p.slot))
-    .map((p) => makeEntry(p.exercise.id, p, sessions, gym, session.date))
-  return { ...session, gym, entries: [...started, ...rest] }
+  const equipment = equipmentAt(gym, checks)
+  const moved = gym !== session.gym
+  const plan = buildWorkout(session.focus, session.variant, equipment).map((p) => ({ slot: p.slot as string, exercise: p.exercise }))
+  const can = (e: Entry) => exerciseById(e.exercise).needs.every((n) => equipment.has(n))
+  const stays = (e: Entry) => e.done.length > 0 || (!moved && can(e))
+  const used = new Set(session.entries.filter(stays).map((e) => e.exercise))
+  const entries = session.entries.flatMap((e) => {
+    if (stays(e)) return [e]
+    const options = [...plan.filter((p) => p.slot === e.slot).map((p) => p.exercise), ...optionsFor(e.slot as Slot, equipment)]
+    const pick = options.find((x) => !used.has(x.id))
+    if (!pick) return []
+    used.add(pick.id)
+    return [makeEntry(pick.id, e, sessions, gym, session.date)]
+  })
+  return { ...session, gym, entries }
 }
 
 export const entryDone = (e: Entry): boolean => e.done.length >= e.sets

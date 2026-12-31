@@ -1,6 +1,6 @@
 import { Camera, Pill, Plus, Search, UtensilsCrossed } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { CARBS, FAT, KCAL, NUTRIENTS, PROTEIN, show, total } from '../../data/nutrients.ts'
+import { calories, CARBS, FAT, KCAL, NUTRIENTS, PROTEIN, show, total } from '../../data/nutrients.ts'
 import { addDays } from '../../lib/dates.ts'
 import type { FoodEntry } from '../../lib/schema.ts'
 import { setState, useStore } from '../../lib/store.ts'
@@ -8,7 +8,7 @@ import { DayNav } from '../../ui/DayNav.tsx'
 import { useToday } from '../../ui/hooks.ts'
 import { Button, Empty, List, Num, Page, Rope, Row, Section, TextButton } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { addSaved, removeFood, repeat, resize } from './actions.ts'
+import { addSaved, removeFood, removeSaved, repeat, resize } from './actions.ts'
 import { CustomFoodSheet } from './CustomFoodSheet.tsx'
 import { MacroLine } from './PortionSheet.tsx'
 import { PhotoSheet } from './PhotoSheet.tsx'
@@ -21,7 +21,7 @@ export function FoodPage() {
   const foods = useStore((s) => s.foods)
   const goals = useStore((s) => s.goals)
   const saved = useStore((s) => s.saved)
-  const [sheet, setSheet] = useState<'photo' | 'search' | 'supplement' | 'all' | null>(null)
+  const [sheet, setSheet] = useState<'photo' | 'search' | 'supplement' | 'saved' | 'all' | null>(null)
   const [open, setOpen] = useState<FoodEntry | null>(null)
 
   const list = useMemo(() => foods.filter((f) => f.date === day), [foods, day])
@@ -37,7 +37,7 @@ export function FoodPage() {
   }, [foods, list, day])
   const left = Math.round(goals.kcal - sum[KCAL]!)
   const stack = saved.filter((f) => f.supplement)
-  const micros = NUTRIENTS.map((n, i) => ({ ...n, i })).filter((n) => n.dv && !n.limit && n.group !== 'macro')
+  const micros = NUTRIENTS.map((n, i) => ({ ...n, i })).filter((n) => n.dv && !n.limit && n.group !== 'macro' && known[n.i]! > 0)
   const low = micros.map((n) => ({ ...n, share: sum[n.i]! / n.dv! })).sort((a, b) => a.share - b.share)
 
   return (
@@ -121,7 +121,7 @@ export function FoodPage() {
                 key={f.id}
                 title={f.name}
                 detail={f.portion}
-                trail={f.source === 'supplement' && !f.amounts[KCAL] ? undefined : `${show(f.amounts[KCAL] ?? 0)} cal`}
+                trail={f.source === 'supplement' && !f.amounts[KCAL] ? undefined : calories(f.amounts)}
                 chevron
                 onClick={() => setOpen(f)}
               />
@@ -135,10 +135,13 @@ export function FoodPage() {
       <Section
         title="Supplements"
         action={
-          <TextButton onClick={() => setSheet('supplement')}>
-            <Plus size={17} aria-hidden />
-            New
-          </TextButton>
+          <span className="flex gap-2">
+            {saved.length > 0 && <TextButton onClick={() => setSheet('saved')}>Edit</TextButton>}
+            <TextButton onClick={() => setSheet('supplement')}>
+              <Plus size={17} aria-hidden />
+              New
+            </TextButton>
+          </span>
         }
       >
         {stack.length ? (
@@ -182,7 +185,13 @@ export function FoodPage() {
             </p>
             <ul className="mt-4 space-y-3.5">
               {low.slice(0, 5).map((n) => (
-                <Micro key={n.key} name={n.name} share={n.share} detail={`${show(sum[n.i]!)} of ${n.dv} ${n.unit}`} />
+                <Micro
+                  key={n.key}
+                  name={n.name}
+                  share={n.share}
+                  detail={`${show(sum[n.i]!)} of ${n.dv} ${n.unit}`}
+                  gaps={list.length - known[n.i]!}
+                />
               ))}
             </ul>
           </div>
@@ -202,6 +211,27 @@ export function FoodPage() {
           setSheet(null)
         }}
       />
+      <Sheet open={sheet === 'saved'} onClose={() => setSheet(null)} title="Saved foods" hint="Removing one keeps what you already logged.">
+        <List>
+          {saved.map((f) => (
+            <Row
+              key={f.id}
+              title={f.name}
+              detail={f.portion}
+              trail={
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  className="tap min-h-11 px-2 font-semibold text-bad"
+                  onClick={() => removeSaved(f)}
+                >
+                  Remove
+                </button>
+              }
+            />
+          ))}
+        </List>
+      </Sheet>
       <Sheet
         open={sheet === 'all'}
         onClose={() => setSheet(null)}
@@ -282,7 +312,7 @@ function EntrySheet({ entry, onClose }: { entry: FoodEntry; onClose: () => void 
         <Button
           disabled={times === 1}
           onClick={() => {
-            resize(entry.id, times, `${times} × ${entry.portion}`)
+            resize(entry.id, times)
             onClose()
           }}
         >

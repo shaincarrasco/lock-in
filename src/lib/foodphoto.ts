@@ -15,7 +15,9 @@ export const MealSchema = z.object({
       portion: z.string(),
       grams: z.number(),
       confidence: z.enum(['high', 'medium', 'low']),
-      nutrients: z.object(Object.fromEntries(NUTRIENTS.map((n) => [n.key, z.number()])) as Record<string, z.ZodNumber>),
+      nutrients: z.object(
+        Object.fromEntries(NUTRIENTS.map((n) => [n.key, z.number().nullable()])) as Record<string, z.ZodNullable<z.ZodNumber>>,
+      ),
     }),
   ),
   note: z.string(),
@@ -27,14 +29,14 @@ export const PROMPT = [
   'Estimate the nutrition in this photo.',
   'If it shows a nutrition or supplement label, copy the label values for one serving exactly and use "high" confidence.',
   'Otherwise list each separate food or drink once. Judge the portion from plates, cutlery and hands in the frame, count cooking oil and sauces, and use USDA values for foods as eaten.',
-  'Give the nutrients for the whole portion shown, not per 100 g. Use 0 only when the food really has none.',
+  'Give the nutrients for the whole portion shown, not per 100 g. Use 0 only when there really is none. Use null for anything a label does not list or you cannot tell.',
   `Units: ${NUTRIENTS.map((n) => `${n.key} ${n.unit}`).join(', ')}.`,
   'Set "confidence" by how sure you are of the food and its size. In "note", say in one short sentence what would change the numbers most, or leave it empty.',
   'If there is no food or label, return no items and say so in "note".',
 ].join('\n')
 
 /** For people using the Claude app instead of a key. */
-export const SHARE_PROMPT = `${PROMPT}\n\nReply with only JSON in this shape:\n{"items":[{"name":"","portion":"","grams":0,"confidence":"medium","nutrients":{${NUTRIENTS.map((n) => `"${n.key}":0`).join(',')}}}],"note":""}`
+export const SHARE_PROMPT = `${PROMPT}\n\nReply with only JSON in this shape:\n{"items":[{"name":"","portion":"","grams":0,"confidence":"medium","nutrients":{${NUTRIENTS.map((n) => `"${n.key}":null`).join(',')}}}],"note":""}`
 
 export const toMeal = (m: z.infer<typeof MealSchema>): Meal => ({
   note: m.note.slice(0, 300),
@@ -43,14 +45,21 @@ export const toMeal = (m: z.infer<typeof MealSchema>): Meal => ({
     portion: i.portion.slice(0, 80),
     grams: Math.max(0, i.grams),
     confidence: i.confidence,
-    amounts: NUTRIENTS.map((n) => Math.max(0, i.nutrients[n.key] ?? 0)),
+    amounts: NUTRIENTS.map((n) => {
+      const v = i.nutrients[n.key]
+      return typeof v === 'number' ? Math.max(0, v) : null
+    }),
   })),
 })
 
 export function readPasted(text: string): Meal {
   const json = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)
   try {
-    return toMeal(MealSchema.parse(JSON.parse(json)))
+    const data = JSON.parse(json) as { note?: string; items: { nutrients: object }[] }
+    const blank = Object.fromEntries(NUTRIENTS.map((n) => [n.key, null]))
+    return toMeal(
+      MealSchema.parse({ note: '', ...data, items: data.items.map((i) => ({ ...i, nutrients: { ...blank, ...i.nutrients } })) }),
+    )
   } catch {
     throw new Error('That reply could not be read. Copy the whole answer from Claude, including both curly brackets.')
   }

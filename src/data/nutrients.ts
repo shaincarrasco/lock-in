@@ -76,3 +76,6 @@ export function total(items: Amounts[]): { sum: number[]; known: number[] } {
 }
 export const show = (v: number): string =>
   v >= 100 ? Math.round(v).toLocaleString('en-US') : v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10)
+/** A label without calories is a gap, not a zero. */
+export const calories = (a: Amounts, times = 1): string =>
+  typeof a[KCAL] === 'number' ? `${show(a[KCAL] * times)} cal` : 'calories unknown'
