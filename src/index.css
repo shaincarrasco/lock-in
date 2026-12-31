@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+
+/* Shain Studio: chalk and slate, rope blue, one yellow tape mark, wide Archivo. */
+:root {
+  color-scheme: light;
+  --bg: #efede6;
+  --surface: #fbfaf6;
+  --sunken: #e3e0d7;
+  --line: rgb(27 33 38 / 0.12);
+  --ink: #1b2126;
+  --ink-2: #4c555d;
+  --ink-3: #6a737b;
+  --rope: #1f5bb5;
+  --on-rope: #ffffff;
+  --rope-soft: #d5e0f0;
+  --tape: #f5c518;
+  --on-tape: #1b2126;
+  --good: #26704a;
+  --bad: #b0352d;
+  --muscle: #c9c8c1;
+  --muscle-also: #8fb0dd;
+  --shadow: 0 1px 2px rgb(27 33 38 / 0.06), 0 8px 24px rgb(27 33 38 / 0.08);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #14181b;
+  --surface: #1f252a;
+  --sunken: #2c343b;
+  --line: rgb(241 239 232 / 0.13);
+  --ink: #f1efe8;
+  --ink-2: #b7bec3;
+  --ink-3: #929ba3;
+  --rope: #78a9f2;
+  --on-rope: #0f1b2d;
+  --rope-soft: #26384f;
+  --good: #72c693;
+  --bad: #f28d83;
+  --muscle: #3c464e;
+  --muscle-also: #41658f;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.4);
+}
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rope: var(--rope);
+  --color-on-rope: var(--on-rope);
+  --color-rope-soft: var(--rope-soft);
+  --color-tape: var(--tape);
+  --color-on-tape: var(--on-tape);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: 'Archivo Variable', -apple-system, system-ui, sans-serif;
+  --text-*: initial;
+  --text-cap: 0.75rem;
+  --text-cap--line-height: 1rem;
+  --text-foot: 0.8125rem;
+  --text-foot--line-height: 1.125rem;
+  --text-sub: 0.9375rem;
+  --text-sub--line-height: 1.25rem;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.375rem;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.5rem;
+  --text-head: 1.625rem;
+  --text-head--line-height: 1.875rem;
+  --text-large: 2.125rem;
+  --text-large--line-height: 2.375rem;
+  --text-hero: 4rem;
+  --text-hero--line-height: 1;
+  --radius-*: initial;
+  --radius-control: 12px;
+  --radius-card: 18px;
+  --radius-sheet: 26px;
+  --radius-full: 999px;
+  --shadow-float: var(--shadow);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 450 var(--text-body) / var(--text-body--line-height) var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  button,
+  a,
+  label,
+  summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  select {
+    appearance: none;
+    padding-right: 2rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237d868c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+  }
+  /* iOS centers dates and lets them outgrow their box. */
+  input[type='date'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  /* iOS zooms the page for anything under 16px. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  ::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--rope);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  [data-vaul-drawer]:focus-visible,
+  h1:focus {
+    outline: none;
+  }
+}
+
+@utility wide {
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+}
+/* Press feedback for everything tappable. */
+@utility tap {
+  transition:
+    scale 140ms var(--ease-out),
+    background-color 140ms,
+    opacity 140ms;
+  &:active {
+    scale: 0.97;
+  }
+  &:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+/* A strip of tape: marks where you are, and nothing else. */
+@utility tape {
+  background: var(--tape);
+  border-radius: 1.5px;
+  rotate: -2deg;
+}
+@utility no-bar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
