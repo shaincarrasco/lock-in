@@ -5,7 +5,7 @@ export const NOW = new Date('2026-05-13T13:05:00-05:00')
 
 export async function open(
   page: Page,
-  { seeded = true, route = 'today', theme = 'light' }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark' } = {},
+  { seeded = true, route = 'today', theme = 'dark' }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark' } = {},
 ) {
   await page.clock.install({ time: NOW })
   if (seeded) {

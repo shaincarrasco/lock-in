@@ -102,7 +102,7 @@ export function StudyPage() {
                 </button>
                 <IconButton
                   label={on ? `Stop studying ${c.name}` : `Study ${c.name}`}
-                  className={cn('size-13', on ? 'bg-rope text-on-rope' : 'text-rope')}
+                  className={cn('size-13', on ? 'bg-rope text-on-rope' : 'text-rope-ink')}
                   onClick={() => (on ? stopTimer() : startTimer(c.id))}
                 >
                   {on ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="translate-x-px" />}
@@ -165,7 +165,7 @@ function Running({ name, since }: { name: string; since: number }) {
         <button
           type="button"
           onClick={stopTimer}
-          className="tap flex min-h-12 items-center gap-2 rounded-control bg-on-rope px-5 font-semibold text-rope"
+          className="tap flex min-h-12 items-center gap-2 rounded-control bg-on-rope px-5 font-semibold text-[#1f5bb5]"
         >
           <Pause size={18} fill="currentColor" aria-hidden />
           Stop

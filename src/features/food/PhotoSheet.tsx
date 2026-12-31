@@ -90,12 +90,12 @@ function Body({ day, onClose }: { day: Day; onClose: () => void }) {
     >
       {step.at === 'start' && key && !viaApp && (
         <div className="flex flex-col gap-4">
-          <div className="tap relative flex h-44 flex-col items-center justify-center gap-2 rounded-card bg-rope text-on-rope focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-rope">
+          <div className="tap relative flex h-44 flex-col items-center justify-center gap-2 rounded-card bg-rope text-on-rope focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-rope-ink">
             <Camera size={36} aria-hidden />
             <span className="text-title font-bold">Take a photo</span>
             {input(true)}
           </div>
-          <div className="tap relative flex h-13 items-center justify-center gap-2 rounded-control bg-sunken font-semibold focus-within:outline-3 focus-within:outline-rope">
+          <div className="tap relative flex h-13 items-center justify-center gap-2 rounded-control bg-sunken font-semibold focus-within:outline-3 focus-within:outline-rope-ink">
             <ImageIcon size={19} aria-hidden />
             Choose from your photos{input(false)}
           </div>
@@ -255,7 +255,7 @@ function Review({
               <button
                 type="button"
                 onClick={() => set(i, { keep: !keep })}
-                className="tap -mt-2 -mr-2 min-h-11 rounded-control px-2 text-sub font-semibold text-rope"
+                className="tap -mt-2 -mr-2 min-h-11 rounded-control px-2 text-sub font-semibold text-rope-ink"
               >
                 {keep ? 'Remove' : 'Keep'}
               </button>

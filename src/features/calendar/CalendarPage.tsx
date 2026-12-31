@@ -52,7 +52,7 @@ export function CalendarPage() {
                 setWay(today > day ? 1 : -1)
                 setDay(today)
               }}
-              className="tap min-h-11 px-3 text-sub font-semibold text-rope"
+              className="tap min-h-11 px-3 text-sub font-semibold text-rope-ink"
             >
               Today
             </button>
@@ -97,7 +97,7 @@ export function CalendarPage() {
                   className={cn('tap relative flex h-18 flex-col items-center justify-center gap-0.5 rounded-control', on && 'bg-surface')}
                 >
                   <span className="text-cap font-medium text-ink-2">{shortWeekday(d)}</span>
-                  <span className={cn('text-title font-bold', d === today && 'text-rope')}>{fromDay(d).getDate()}</span>
+                  <span className={cn('text-title font-bold', d === today && 'text-rope-ink')}>{fromDay(d).getDate()}</span>
                   <span className="flex h-1.5 gap-1" aria-hidden>
                     {kinds.map((k) => (
                       <i key={k} className={cn('size-1.5 rounded-full', k === 'workout' ? 'bg-rope' : 'bg-ink-3')} />
@@ -212,14 +212,14 @@ function Timeline({
               </span>
             </span>
             {h > 40 && (
-              <span className={cn('mt-0.5 block truncate text-sub', work && !e.optional && !e.tentative ? 'opacity-85' : 'text-ink-2')}>
+              <span className={cn('mt-0.5 block truncate text-sub', work && !e.optional && !e.tentative ? 'text-on-rope' : 'text-ink-2')}>
                 {clock(e.start!)}
                 {e.end && ` to ${clock(e.end)}`}
                 {h <= 82 && place && `, ${place}`}
               </span>
             )}
             {h > 82 && place && (
-              <span className={cn('flex items-center gap-1 text-sub', work && !e.optional && !e.tentative ? 'opacity-85' : 'text-ink-2')}>
+              <span className={cn('flex items-center gap-1 text-sub', work && !e.optional && !e.tentative ? 'text-on-rope' : 'text-ink-2')}>
                 <MapPin size={13} className="shrink-0" aria-hidden />
                 <span className="truncate">{place}</span>
               </span>

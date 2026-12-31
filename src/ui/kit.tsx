@@ -13,7 +13,7 @@ export function Button({ look = 'main', className, ...p }: ButtonProps) {
         'tap inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-body font-semibold',
         look === 'main' && 'min-h-13 bg-rope text-on-rope',
         look === 'soft' && 'bg-sunken text-ink',
-        look === 'plain' && 'text-rope active:bg-sunken',
+        look === 'plain' && 'text-rope-ink active:bg-sunken',
         look === 'danger' && 'text-bad active:bg-sunken',
         className,
       )}
@@ -73,7 +73,10 @@ export function TextButton({ className, ...p }: ComponentProps<'button'>) {
     <button
       type="button"
       {...p}
-      className={cn('tap -my-1.5 -mr-2 flex min-h-11 items-center gap-1 rounded-control px-2 text-sub font-semibold text-rope', className)}
+      className={cn(
+        'tap -my-1.5 -mr-2 flex min-h-11 items-center gap-1 rounded-control px-2 text-sub font-semibold text-rope-ink',
+        className,
+      )}
     />
   )
 }

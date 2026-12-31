@@ -16,8 +16,8 @@ export default defineConfig({
         short_name: 'Lock In',
         description: 'Workouts, food, study and your day, tracked in a tap.',
         display: 'standalone',
-        background_color: '#efede6',
-        theme_color: '#efede6',
+        background_color: '#0f1316',
+        theme_color: '#0f1316',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

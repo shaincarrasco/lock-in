@@ -71,7 +71,7 @@ function Body({ onClose, initial }: { onClose: () => void; initial: string }) {
           <Button disabled={!text.trim()} onClick={() => void check(text)}>
             Read the code
           </Button>
-          <div className="tap relative flex h-13 items-center justify-center rounded-control bg-sunken font-semibold focus-within:outline-3 focus-within:outline-rope">
+          <div className="tap relative flex h-13 items-center justify-center rounded-control bg-sunken font-semibold focus-within:outline-3 focus-within:outline-rope-ink">
             Choose a file
             <input
               type="file"

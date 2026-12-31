@@ -21,7 +21,7 @@ export function KeyForm({ onSaved }: { onSaved: () => void }) {
       <p className="text-sub text-ink-2">
         Make one in the{' '}
         <a
-          className="font-semibold text-rope underline underline-offset-2"
+          className="font-semibold text-rope-ink underline underline-offset-2"
           href="https://platform.claude.com/settings/keys"
           target="_blank"
           rel="noreferrer"

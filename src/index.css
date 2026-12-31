@@ -2,7 +2,31 @@
 @import '@fontsource-variable/archivo/wdth.css';
 
 /* Shain Studio: chalk and slate, rope blue, one yellow tape mark, wide Archivo. */
+/* Slate is the app. Chalk is the option. */
 :root {
+  color-scheme: dark;
+  --bg: #0f1316;
+  --surface: #1a2025;
+  --sunken: #29323a;
+  --line: rgb(241 239 232 / 0.11);
+  --ink: #f4f2eb;
+  --ink-2: #b4bcc2;
+  --ink-3: #8f99a1;
+  /* Rope fills buttons. Rope-ink is the same blue for text, icons and muscles, light enough to read on slate. */
+  --rope: #2c6bd1;
+  --rope-ink: #82b0f5;
+  --on-rope: #ffffff;
+  --rope-soft: #1d3352;
+  --tape: #f5c518;
+  --on-tape: #1b2126;
+  --good: #72c693;
+  --bad: #f28d83;
+  --muscle: #3a444c;
+  --muscle-also: #35577f;
+  --thumb: #46515a;
+  --shadow: 0 10px 32px rgb(0 0 0 / 0.5);
+}
+:root[data-theme='light'] {
   color-scheme: light;
   --bg: #efede6;
   --surface: #fbfaf6;
@@ -12,33 +36,14 @@
   --ink-2: #4c555d;
   --ink-3: #6a737b;
   --rope: #1f5bb5;
-  --on-rope: #ffffff;
+  --rope-ink: #1f5bb5;
   --rope-soft: #d5e0f0;
-  --tape: #f5c518;
-  --on-tape: #1b2126;
   --good: #26704a;
   --bad: #b0352d;
   --muscle: #c9c8c1;
   --muscle-also: #8fb0dd;
+  --thumb: #fbfaf6;
   --shadow: 0 1px 2px rgb(27 33 38 / 0.06), 0 8px 24px rgb(27 33 38 / 0.08);
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #14181b;
-  --surface: #1f252a;
-  --sunken: #2c343b;
-  --line: rgb(241 239 232 / 0.13);
-  --ink: #f1efe8;
-  --ink-2: #b7bec3;
-  --ink-3: #929ba3;
-  --rope: #78a9f2;
-  --on-rope: #0f1b2d;
-  --rope-soft: #26384f;
-  --good: #72c693;
-  --bad: #f28d83;
-  --muscle: #3c464e;
-  --muscle-also: #41658f;
-  --shadow: 0 8px 28px rgb(0 0 0 / 0.4);
 }
 /* A phone inside Safari's bars, or a small phone. */
 @custom-variant short (@media (max-height: 760px));
@@ -53,7 +58,9 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-rope: var(--rope);
+  --color-rope-ink: var(--rope-ink);
   --color-on-rope: var(--on-rope);
+  --color-thumb: var(--thumb);
   --color-rope-soft: var(--rope-soft);
   --color-tape: var(--tape);
   --color-on-tape: var(--on-tape);
@@ -139,7 +146,7 @@
     opacity: 1;
   }
   :focus-visible {
-    outline: 3px solid var(--rope);
+    outline: 3px solid var(--rope-ink);
     outline-offset: 2px;
   }
   h1,

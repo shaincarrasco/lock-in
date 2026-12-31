@@ -47,7 +47,7 @@ export function SearchSheet({ open, day, onClose }: { open: boolean; day: Day; o
     <>
       <Sheet open={open} onClose={close} title="Add food">
         <div className="sticky top-0 z-10 -mx-1 bg-bg px-1 pt-1 pb-3">
-          <label className="flex h-13 items-center gap-2.5 rounded-control border border-line bg-surface px-3.5 focus-within:outline-3 focus-within:outline-rope">
+          <label className="flex h-13 items-center gap-2.5 rounded-control border border-line bg-surface px-3.5 focus-within:outline-3 focus-within:outline-rope-ink">
             <Search size={20} className="shrink-0 text-ink-3" aria-hidden />
             <span className="sr-only">Search foods</span>
             <input

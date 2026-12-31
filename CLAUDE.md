@@ -32,9 +32,9 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 
 ## Look
 
-Chalk and slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. The words to hold it to: calm, legible, tactile, restrained, native, fast.
+Dark first: design and judge every screen on slate, then check chalk. The app opens dark, whatever the phone is set to. Slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. The words to hold it to: calm, legible, tactile, restrained, native, fast.
 
-- **Color.** Only tokens from `src/index.css`. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
+- **Color.** Only tokens from `src/index.css`. `rope` fills, `rope-ink` is for text, icons and muscles. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
 - **Hierarchy.** One thing per screen is clearly the biggest. One filled button per area.
 - **Type.** Use the named sizes. Sentence case. The wide cut is for page titles and key numbers only. Numbers are tabular.
 - **Space.** 4 px grid, 20 px page margin, 12 px between cards, 32 px between sections.
@@ -43,7 +43,7 @@ Chalk and slate surfaces, rope blue for action, yellow tape for "you are here", 
 - **Motion.** 100 to 300 ms, only to show what changed or where something went. Respect reduced motion.
 - **Words.** Say what happens, in words a friend would use. No jargon, no exclamation marks, no instructions a better layout would make unnecessary.
 - **States.** Every screen has an empty state with a way forward. Every delete can be undone or asks twice.
-- **Both themes, always.** Text contrast at least 4.5 to 1.
+- **Dark leads, light still works.** Depth on slate comes from lighter surfaces, not shadows. Text contrast at least 4.5 to 1.
 
 Not used here: all caps labels, monospace, gradients, glows, glass everywhere, emoji as icons, badges as decoration, rows of identical stat cards, icon buttons without a name.
 

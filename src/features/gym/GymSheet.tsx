@@ -31,7 +31,7 @@ export function GymSheet({ open, onClose }: { open: boolean; onClose: () => void
               switchGym(g.id)
               close()
             }}
-            trail={g.id === gym ? <Check size={22} strokeWidth={3} className="text-rope" aria-hidden /> : undefined}
+            trail={g.id === gym ? <Check size={22} strokeWidth={3} className="text-rope-ink" aria-hidden /> : undefined}
           />
         ))}
       </List>
@@ -76,7 +76,7 @@ function Checklist({ id, open, onClose, onBack }: { id: string; open: boolean; o
       <p className="mb-3 text-sub text-ink-2">
         {gym.hours}.{' '}
         {gym.source && (
-          <a className="font-semibold text-rope underline underline-offset-2" href={gym.source.url} target="_blank" rel="noreferrer">
+          <a className="font-semibold text-rope-ink underline underline-offset-2" href={gym.source.url} target="_blank" rel="noreferrer">
             {gym.source.label}
             <ExternalLink size={13} className="ml-1 inline" aria-hidden />
           </a>

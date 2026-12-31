@@ -39,7 +39,7 @@ export function App() {
     const apply = () => {
       const on = theme === 'dark' || (theme === 'system' && dark.matches)
       document.documentElement.dataset.theme = on ? 'dark' : 'light'
-      document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', on ? '#14181b' : '#efede6'))
+      document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', on ? '#0f1316' : '#efede6'))
     }
     apply()
     dark.addEventListener('change', apply)
@@ -63,6 +63,8 @@ export function App() {
   const Current = PAGES[section]
   return (
     <MotionConfig reducedMotion="user">
+      {/* The iPhone clock is white in the installed app, so it always gets slate behind it. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[55] h-[env(safe-area-inset-top)] bg-[#0f1316]" />
       {failed && (
         <p
           role="alert"
@@ -106,9 +108,10 @@ export function App() {
         toastOptions={{
           unstyled: true,
           classNames: {
-            toast: 'flex w-full items-center justify-between gap-3 rounded-card bg-ink py-1.5 pr-1.5 pl-4 text-bg shadow-float min-h-13',
+            toast:
+              'flex w-full items-center justify-between gap-3 rounded-card bg-sunken py-1.5 pr-1.5 pl-4 text-ink shadow-float min-h-13',
             title: 'text-sub font-semibold',
-            actionButton: 'tap min-h-10 rounded-control px-3.5 text-sub font-bold bg-bg/15',
+            actionButton: 'tap min-h-10 rounded-control px-3.5 text-sub font-bold text-rope-ink',
           },
         }}
       />

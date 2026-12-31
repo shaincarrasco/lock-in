@@ -38,7 +38,7 @@ export const BodyMap = memo(function BodyMap({
           key={slug}
           d={d}
           data-on={main.has(slug) ? 'main' : also.has(slug) ? 'also' : undefined}
-          fill={main.has(slug) ? 'var(--rope)' : also.has(slug) ? 'var(--muscle-also)' : 'var(--muscle)'}
+          fill={main.has(slug) ? 'var(--rope-ink)' : also.has(slug) ? 'var(--muscle-also)' : 'var(--muscle)'}
           style={{ transition: 'fill 320ms var(--ease-out)' }}
         />
       ))}

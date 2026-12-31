@@ -106,7 +106,7 @@ export function FoodPage() {
               aria-label={`Add ${f.name} again`}
               className="tap flex min-h-11 max-w-56 shrink-0 items-center gap-1.5 rounded-full bg-surface pr-4 pl-3 text-sub font-semibold"
             >
-              <Plus size={16} className="shrink-0 text-rope" aria-hidden />
+              <Plus size={16} className="shrink-0 text-rope-ink" aria-hidden />
               <span className="truncate">{f.name}</span>
             </button>
           ))}

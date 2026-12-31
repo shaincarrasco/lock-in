@@ -177,7 +177,16 @@ test('a setup link fills the calendar and leaves the address clean', async ({ pa
   expect(page.url()).not.toContain('setup')
 })
 
-for (const theme of ['light', 'dark'] as const)
+test('opens dark, even on a phone set to light', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 19, 22)')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('radio', { name: 'Light', exact: true }).click()
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(239, 237, 230)')
+})
+
+for (const theme of ['dark', 'light'] as const)
   test(`no accessibility violations, ${theme}`, async ({ page }) => {
     await open(page, { theme })
     await page.emulateMedia({ reducedMotion: 'reduce' })

@@ -36,7 +36,7 @@ export function Segmented<T extends string>({
             <motion.span
               layoutId={id}
               transition={{ type: 'spring', stiffness: 500, damping: 38 }}
-              className="absolute inset-0 rounded-[9px] bg-surface [[data-theme=dark]_&]:bg-[#4a565e] shadow-[0_1px_2px_rgb(0_0_0/0.14)]"
+              className="absolute inset-0 rounded-[9px] bg-thumb shadow-[0_1px_2px_rgb(0_0_0/0.14)]"
             />
           )}
           <span className="relative">{o.label}</span>

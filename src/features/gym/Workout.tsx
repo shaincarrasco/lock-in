@@ -229,7 +229,7 @@ function Live({ session }: { session: Session }) {
                 <button
                   type="button"
                   onClick={() => setSheet('swap')}
-                  className="tap -mr-2 flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-sub font-semibold text-rope"
+                  className="tap -mr-2 flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-sub font-semibold text-rope-ink"
                 >
                   <ArrowLeftRight size={17} aria-hidden />
                   Swap
@@ -310,7 +310,7 @@ function Live({ session }: { session: Session }) {
                       aria-current={now ? 'step' : undefined}
                       className={cn(
                         'relative flex h-15 flex-col items-center justify-center rounded-control',
-                        now ? 'bg-surface' : 'bg-sunken/60 text-ink-3',
+                        now ? 'bg-surface' : 'bg-surface/50 text-ink-3',
                       )}
                     >
                       <span aria-live={now ? 'polite' : undefined} className={cn('text-title font-bold', now && !typed && 'text-ink-3')}>
@@ -425,7 +425,7 @@ function Rest({ total }: { total: number }) {
           </button>
           <button
             type="button"
-            className="tap h-11 px-3.5 text-sub font-semibold text-rope"
+            className="tap h-11 px-3.5 text-sub font-semibold text-rope-ink"
             onClick={() => setState(() => ({ restUntil: null }))}
           >
             Skip

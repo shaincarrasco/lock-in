@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { open } from '../tests/e2e/seed.ts'
 
-const themes = process.argv[2] ? [process.argv[2]] : ['light', 'dark']
+const themes = process.argv[2] ? [process.argv[2]] : ['dark', 'light']
 mkdirSync('shots', { recursive: true })
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {})
 for (const theme of themes) {

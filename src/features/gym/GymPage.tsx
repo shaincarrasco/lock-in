@@ -56,9 +56,9 @@ export function GymPage() {
         onClick={() => setGyms(true)}
         className="tap mb-3 flex min-h-13 w-full items-center gap-2.5 rounded-card bg-surface px-4 text-left"
       >
-        <MapPin size={19} className="shrink-0 text-rope" aria-hidden />
+        <MapPin size={19} className="shrink-0 text-rope-ink" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-semibold">{gym.short}</span>
-        <span className="text-sub font-semibold text-rope">Switch</span>
+        <span className="text-sub font-semibold text-rope-ink">Switch</span>
       </button>
       {elsewhere && (
         <button
@@ -67,7 +67,7 @@ export function GymPage() {
           className="tap mb-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-control bg-sunken px-4 text-left text-sub"
         >
           <span>Your calendar says {gymById(elsewhere.gym).short} today</span>
-          <span className="shrink-0 font-semibold text-rope">Use it</span>
+          <span className="shrink-0 font-semibold text-rope-ink">Use it</span>
         </button>
       )}
 

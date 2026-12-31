@@ -152,9 +152,9 @@ function Body({ onClose }: { onClose: () => void }) {
           value={s.theme}
           onChange={(theme) => setState(() => ({ theme }))}
           options={[
-            { value: 'system', label: 'Match phone' },
-            { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
+            { value: 'light', label: 'Light' },
+            { value: 'system', label: 'Match phone' },
           ]}
         />
         <div className="h-2" />

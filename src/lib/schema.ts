@@ -113,7 +113,7 @@ export const emptyState = (): State => ({
   version: 1,
   gym: 'depaul-loop',
   body: 'male',
-  theme: 'system',
+  theme: 'dark',
   goals: { kcal: 2400, protein: 160, carbs: 260, fat: 75, water: 100, sleep: 8 },
   checks: {},
   week: ['push', 'pull', 'legs', 'push', 'pull', 'legs', null],

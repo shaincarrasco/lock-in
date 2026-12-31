@@ -78,7 +78,7 @@ export function TodayPage() {
           quickLog(line, day)
           setLine('')
         }}
-        className="mt-3 flex h-14 items-center gap-2 rounded-card border border-line bg-surface pr-1.5 pl-4 focus-within:outline-3 focus-within:outline-rope"
+        className="mt-3 flex h-14 items-center gap-2 rounded-card border border-line bg-surface pr-1.5 pl-4 focus-within:outline-3 focus-within:outline-rope-ink"
       >
         <label htmlFor="quick" className="sr-only">
           Log anything
@@ -334,7 +334,7 @@ function Tile({
         />
       )}
       <span className="relative flex items-center gap-1.5 text-sub font-semibold">
-        <span className="text-rope" aria-hidden>
+        <span className="text-rope-ink" aria-hidden>
           {icon}
         </span>
         {name}
