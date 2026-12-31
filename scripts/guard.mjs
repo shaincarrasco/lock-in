@@ -21,7 +21,7 @@ const RULES = [
 ]
 const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { encoding: 'utf8' })
   .split('\n')
-  .filter((f) => f && existsSync(f) && !/\.(png|woff2)$|package-lock|scripts\/guard/.test(f))
+  .filter((f) => f && existsSync(f) && !/\.(png|woff2|task)$|package-lock|scripts\/guard/.test(f))
 let bad = 0
 for (const file of files) {
   const look = /^src\/.*\.(tsx|css)$/.test(file)

@@ -1,13 +1,33 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The form checker's engine. Served from here, not from someone else's site, and only fetched when it is used.
+const ENGINE = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']
+const engine: Plugin = {
+  name: 'form-engine',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const file = ENGINE.find((f) => req.url?.endsWith(`/pose/${f}`))
+      if (!file) return next()
+      res.setHeader('content-type', file.endsWith('.js') ? 'text/javascript' : 'application/wasm')
+      res.end(readFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${file}`))
+    })
+  },
+  writeBundle() {
+    mkdirSync('dist/pose', { recursive: true })
+    for (const f of ENGINE) copyFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${f}`, `dist/pose/${f}`)
+  },
+}
 
 export default defineConfig({
   base: '/lock-in/',
   plugins: [
     react(),
     tailwindcss(),
+    engine,
     VitePWA({
       // src/lib/update.ts registers it and decides when to switch.
       injectRegister: false,
@@ -29,6 +49,14 @@ export default defineConfig({
       // The gym is in a basement: everything, food table included, works offline.
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globIgnores: ['pose/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/lock-in/pose/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'form-check-1', cacheableResponse: { statuses: [200] } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 4_000_000,
         skipWaiting: true,
         clientsClaim: true,

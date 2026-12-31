@@ -60,3 +60,7 @@ SOFTWARE.
 ## Archivo
 
 Font by Omnibus-Type, SIL Open Font License 1.1, through `@fontsource-variable/archivo`.
+
+## MediaPipe
+
+The form check runs MediaPipe Tasks Vision and its Pose Landmarker (full) model, `public/pose/pose_landmarker_full.task`, by Google, unchanged. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

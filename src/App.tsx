@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Toaster } from 'sonner'
 import { CalendarPage } from './features/calendar/CalendarPage.tsx'
 import { FoodPage } from './features/food/FoodPage.tsx'
+import { FormPage } from './features/form/FormPage.tsx'
 import { GymPage } from './features/gym/GymPage.tsx'
 import { Workout } from './features/gym/Workout.tsx'
 import { RecoverPage } from './features/recover/RecoverPage.tsx'
@@ -102,6 +103,8 @@ export function App() {
         <Welcome />
       ) : route === 'workout' ? (
         <Workout />
+      ) : route === 'form' ? (
+        <FormPage />
       ) : (
         <>
           <motion.main

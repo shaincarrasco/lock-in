@@ -29,6 +29,7 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/lib/units.ts` turns saved pounds, ounces and inches into what is shown. Saved data never changes units.
 - `src/lib/layout.ts` is what Today shows and its order. A new part of Today needs a line in `PARTS` and one in `today/Full.tsx`.
 - `src/features/gym/live` is the workout screen: `One.tsx` (keypad or one button) and `Checklist.tsx`, picked by `state.train.how`.
+- `src/lib/form` checks a lift from a video, on the phone: `pose.ts` finds the joints, `measure.ts` the reps, `lifts.ts` holds each lift's checks with sources, `judge.ts` puts it together. The model sits in `public/pose` and is only downloaded on first use. Say what it cannot see; half turned is never "wrong".
 - Settings is a list of pages in `src/features/settings/parts`. A choice someone may want to make goes there.
 - `src/lib/account.ts` talks to the server, `src/lib/merge.ts` puts two devices together. A new list in the saved data needs a line in `LISTS` there.
 - `sender/accounts.mjs` is all the account rules. `sender/schema.sql` is the database. Try a change to it on a Neon branch first.
@@ -39,6 +40,7 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 ## Never
 
 - Put a name, schedule, key, setup code or real log in this repository. The page is public. Tests use made-up people.
+- Send a lift video anywhere. It is read on the phone and forgotten.
 - Send data anywhere except the food photo to Anthropic, with the person's own key, sealed reminders to the sender, and the log to the person's own account if they made one. Keys, pepper and reminder code never go in this repository.
 - Open or reset an account with a phone number alone. A try is counted before the PIN is checked, always on the server.
 - Change the shape of saved data without keeping old saves readable. Never rename an exercise or gym id.

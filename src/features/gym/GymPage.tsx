@@ -1,4 +1,4 @@
-import { ChevronDown, Dumbbell, MapPin, Play } from 'lucide-react'
+import { ChevronDown, Dumbbell, MapPin, Play, Video } from 'lucide-react'
 import { useState } from 'react'
 import { equipmentAt, gymById } from '../../data/gyms.ts'
 import { buildWorkout, shape, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
@@ -138,6 +138,16 @@ export function GymPage() {
           </section>
         </>
       )}
+
+      <List className="mt-3">
+        <Row
+          lead={<Video size={21} aria-hidden className="text-rope-ink" />}
+          title="Check my form"
+          detail="Film a set and see what to fix"
+          chevron
+          onClick={() => go('form')}
+        />
+      </List>
 
       <Section title="Recent" action={<span className="text-sub text-ink-2">{count} this week</span>}>
         {recent.length ? (

@@ -2,8 +2,10 @@ import { ArrowDown, ArrowUp, Minus, Plus, SkipForward } from 'lucide-react'
 import { exerciseById, MUSCLE_NAMES, type Slot } from '../../data/exercises.ts'
 import { equipmentAt } from '../../data/gyms.ts'
 import { optionsFor } from '../../data/plan.ts'
+import { liftFor } from '../../lib/form/lifts.ts'
 import { useStore } from '../../lib/store.ts'
 import { asPlanned, makeEntry } from '../../lib/training.ts'
+import { go } from '../../ui/hooks.ts'
 import { Button, IconButton, List, Note, Num, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { changeSets, moveExercise, removeExercise, swapExercise } from './actions.ts'
@@ -31,6 +33,7 @@ export function SwapSheet({
   const used = new Set(active.entries.map((e) => e.exercise))
   const options = optionsFor(entry.slot as Slot, equipmentAt(active.gym, checks)).filter((e) => !used.has(e.id))
   const now = exerciseById(entry.exercise)
+  const lift = liftFor(entry.exercise)
   const count = active.entries.length
   const move = (by: number) => {
     moveExercise(index, by)
@@ -95,6 +98,12 @@ export function SwapSheet({
           </Button>
         )}
       </div>
+
+      {lift && (
+        <List className="mt-3">
+          <Row title="Check my form" detail="Film a set and see what to fix" chevron onClick={() => go(`form?lift=${lift}`)} />
+        </List>
+      )}
 
       <h3 className="mt-7 text-title font-bold">Swap it</h3>
       {options.length ? (

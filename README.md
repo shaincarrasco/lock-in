@@ -8,6 +8,8 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 **Gym.** Pick where you are and the workout changes to what that gym has, for the same muscles. The weight is already set. Type how many reps you did and it saves. A body shows what you are working.
 
+**Form check.** Film a squat, deadlift, push-up, press, curl or pull-up from the side. Your phone counts the reps and says what to fix. The video never leaves the phone, and it is free. It cannot see everything, and it says so.
+
 **Food.** Take a photo or search 8,000 foods. See calories, macros and 24 other nutrients. Supplements count too.
 
 **Study.** One tap starts a timer for a class. To-dos show up when they are due.
