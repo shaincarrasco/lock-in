@@ -25,7 +25,11 @@ export default defineConfig({
         ],
       },
       // The gym is in a basement: everything, food table included, works offline.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        maximumFileSizeToCacheInBytes: 4_000_000,
+        importScripts: ['push.js'],
+      },
     }),
   ],
   build: { target: 'safari16.4' },

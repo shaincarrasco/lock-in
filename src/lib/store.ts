@@ -58,14 +58,14 @@ function persist() {
   listeners.forEach((l) => l())
 }
 
-const subscribe = (l: () => void) => {
+export const onChange = (l: () => void): (() => void) => {
   listeners.add(l)
   return () => void listeners.delete(l)
 }
 export function useStore<T>(pick: (s: State) => T): T {
-  return useSyncExternalStore(subscribe, () => pick(state))
+  return useSyncExternalStore(onChange, () => pick(state))
 }
-export const useSaveFailed = (): boolean => useSyncExternalStore(subscribe, () => failed)
+export const useSaveFailed = (): boolean => useSyncExternalStore(onChange, () => failed)
 
 // Two open tabs must not overwrite each other.
 if (typeof window !== 'undefined')

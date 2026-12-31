@@ -1,6 +1,6 @@
 # Lock In
 
-A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind, no server. Everything is saved on the device.
+A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind. Everything is saved on the device. `sender/` only passes on reminders it cannot read.
 
 The test for every change: could someone do it one-handed, out of breath, in a basement with no signal?
 
@@ -20,12 +20,14 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/lib` rules and math. Plain functions, no React, unit tested.
 - `src/data` gyms, exercises, plan, nutrients. Facts carry a source.
 - `src/ui` shared parts. `src/features/<section>` screens.
+- `src/lib/nags.ts` decides what is missing right now. Anything new that can be logged gets a rule there and a `log-<id>` spot on Today.
+- Today is one scroll that logs everything. Numbers use `ui/Dial.tsx`.
 - `src/lib/store.ts` is the only way to read or change saved data.
 
 ## Never
 
 - Put a name, schedule, key, setup code or real log in this repository. The page is public. Tests use made-up people.
-- Send data anywhere except the food photo to Anthropic, with the person's own key.
+- Send data anywhere except the food photo to Anthropic, with the person's own key, and sealed reminders to the sender. Its code and secrets never go in this repository.
 - Change the shape of saved data without keeping old saves readable. Never rename an exercise or gym id.
 - Present a guess as a fact. Unsure equipment says so, photo nutrition says it is an estimate, and missing vitamin data says "no data", not 0.
 - Render text from outside as HTML.

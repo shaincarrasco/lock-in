@@ -14,9 +14,15 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 ## Your data
 
-It stays on your device. There is no account and no server. Use Settings to save a backup or move to another phone. On iPhone, Safari and the Home Screen app keep separate data, so add it to your Home Screen first and use it from there.
+It stays on your device. There is no account. Use Settings to save a backup or move to another phone. On iPhone, Safari and the Home Screen app keep separate data, so add it to your Home Screen first and use it from there.
 
 Food photos go to Anthropic with your own API key, or you can use the Claude app and paste the answer back. Photo numbers are estimates.
+
+## Reminders
+
+With a private code from Settings, the app nags every few minutes until you log what is missing. The phone works out a week of reminders, locks each one so only it can read it (RFC 8291), and hands the times to `sender/index.mjs`, which passes them on. The sender holds a push address, times and locked messages, nothing else, for one phone at a time.
+
+It runs as a Neon Function with a private `reminders` bucket and an every-minute trigger. Its secrets are `APP_URL`, `SECRET`, `VAPID_PUBLIC` and `VAPID_JWK`. A code is `<sender address> <SECRET> <VAPID_PUBLIC>` in base64url.
 
 ## Work on it
 

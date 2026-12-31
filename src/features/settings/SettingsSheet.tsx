@@ -4,6 +4,7 @@ import { NUTRIENTS } from '../../data/nutrients.ts'
 import { FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { shortDate, toDay, today, WEEKDAYS } from '../../lib/dates.ts'
 import { getKey, setKey } from '../../lib/foodphoto.ts'
+import { turnOff } from '../../lib/reminders.ts'
 import { emptyState, type State } from '../../lib/schema.ts'
 import { forgetParked, getState, newId, replaceState, setState, useStore } from '../../lib/store.ts'
 import { pack } from '../../lib/transfer.ts'
@@ -12,6 +13,7 @@ import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { ImportSheet } from './ImportSheet.tsx'
 import { KeyForm } from './KeyForm.tsx'
+import { Reminders } from './Reminders.tsx'
 
 const GOALS: { key: keyof State['goals']; label: string }[] = [
   { key: 'kcal', label: 'Calories' },
@@ -66,6 +68,9 @@ function Body({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Sheet open onClose={onClose} title="Settings">
+        <Head>Reminders</Head>
+        <Reminders />
+
         <Head>Daily goals</Head>
         <div className="grid grid-cols-2 gap-3">
           {GOALS.map((g) => (
@@ -193,6 +198,7 @@ function Body({ onClose }: { onClose: () => void }) {
             look="danger"
             onClick={() => {
               if (!sure) return setSure(true)
+              if (s.nag.on) void turnOff()
               replaceState(emptyState())
               setKey('')
               forgetParked()

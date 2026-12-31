@@ -77,6 +77,15 @@ export const DayLogSchema = z.object({
   notes: z.array(z.object({ id, at: z.number(), text: text(500), minutes: amount.optional() })).optional(),
 })
 
+/** Reminders that repeat until the thing is logged. `off` lists the ones turned off. */
+export const NagSchema = z.object({
+  on: z.boolean(),
+  every: z.number().int().min(5).max(120),
+  from: time,
+  to: time,
+  off: z.array(text(20)),
+})
+
 export const StateSchema = z.object({
   version: z.literal(1),
   gym: id,
@@ -98,6 +107,7 @@ export const StateSchema = z.object({
   timer: z.object({ course: id, startedAt: z.number() }).nullable(),
   tasks: z.array(z.object({ id, title: text(200, 1), course: text(80).nullable(), due: day.nullable(), done: z.boolean() })),
   events: z.array(EventSchema),
+  nag: NagSchema,
   backedUpAt: z.number().nullable(),
 })
 export type State = z.infer<typeof StateSchema>
@@ -133,6 +143,7 @@ export const emptyState = (): State => ({
   timer: null,
   tasks: [],
   events: [],
+  nag: { on: false, every: 10, from: '08:00', to: '22:30', off: [] },
   backedUpAt: null,
 })
 
