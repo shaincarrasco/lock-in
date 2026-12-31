@@ -1,0 +1,5 @@
+dist
+shots
+public/data
+src/data/*.json
+package-lock.json
