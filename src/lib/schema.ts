@@ -89,8 +89,21 @@ export const NagSchema = z.object({
   off: z.array(text(20)),
 })
 
+/** Who this is. Weight is not here: it lives in the day it was measured. */
+export const ProfileSchema = z.object({
+  name: text(40),
+  born: z.number().int().min(1900).max(2100),
+  /** Inches. */
+  height: z.number().min(36).max(96),
+  activity: z.enum(['sitting', 'light', 'active', 'very']),
+  goal: z.enum(['lose', 'keep', 'gain']),
+})
+
 export const StateSchema = z.object({
   version: z.literal(1),
+  /** True once the walk-through was finished or skipped. */
+  welcomed: z.boolean(),
+  profile: ProfileSchema.nullable(),
   gym: id,
   body: z.enum(['male', 'female']),
   theme: z.enum(['system', 'light', 'dark']),
@@ -116,6 +129,7 @@ export const StateSchema = z.object({
   backedUpAt: z.number().nullable(),
 })
 export type State = z.infer<typeof StateSchema>
+export type Profile = z.infer<typeof ProfileSchema>
 export type Session = z.infer<typeof SessionSchema>
 export type Entry = z.infer<typeof EntrySchema>
 export type LoggedSet = z.infer<typeof SetSchema>
@@ -126,6 +140,8 @@ export type DayLog = z.infer<typeof DayLogSchema>
 
 export const emptyState = (): State => ({
   version: 1,
+  welcomed: false,
+  profile: null,
   gym: 'depaul-loop',
   body: 'male',
   theme: 'dark',

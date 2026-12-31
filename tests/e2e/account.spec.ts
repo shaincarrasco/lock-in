@@ -1,0 +1,218 @@
+import { PGlite } from '@electric-sql/pglite'
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { accounts } from '../../sender/accounts.mjs'
+import { open } from './seed.ts'
+
+/** The real account code on a real database, in memory. Only the network in between is pretend. */
+async function server() {
+  const db = new PGlite()
+  await db.exec(readFileSync('sender/schema.sql', 'utf8'))
+  const key = () => randomBytes(32).toString('base64')
+  const handle = accounts({ query: async (sql, args) => (await db.query(sql, args)).rows, env: { PEPPER: key(), DATA_KEY: key() } })
+  const down = new Set<Page>()
+  const connect = (page: Page) =>
+    page.route('**/account/*', async (route) => {
+      if (down.has(page)) return route.abort()
+      const r = route.request()
+      const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }
+      if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      const token = (r.headers().authorization ?? '').replace('Bearer ', '')
+      const a = await handle(r.url().split('/').at(-1)!, r.postDataJSON(), { token, ip: 'test' })
+      return route.fulfill({ status: a.status, json: a.body, headers })
+    })
+  return { connect, down }
+}
+const saved = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lock-in')!))
+const another = async (browser: Browser) =>
+  (await browser.newContext({ timezoneId: 'America/Chicago', viewport: { width: 390, height: 844 } })).newPage()
+const fill = async (page: Page, pin: string, label: RegExp | string = /PIN/) => {
+  await page.getByLabel('Phone number').fill('312 555 0142')
+  await page.getByLabel(label).fill(pin)
+}
+const next = (page: Page, name = 'Next') => page.getByRole('button', { name, exact: true }).click()
+
+test('joining: the walk-through sets goals, makes an account, and another device opens it', async ({ page, browser }) => {
+  const s = await server()
+  await s.connect(page)
+  await open(page, { seeded: false, fresh: true, mode: 'simple' })
+  await page.getByLabel('First name').fill('Sam')
+  await next(page)
+  await next(page, 'Male')
+  await expect(page.getByRole('heading', { name: 'How old are you?' })).toBeVisible()
+  await next(page)
+  await expect(page.getByRole('heading', { name: 'How tall are you?' })).toBeVisible()
+  await page.getByRole('slider').press('ArrowRight')
+  await expect(page.getByText('5′9″')).toBeVisible()
+  await page.waitForTimeout(100)
+  await page.clock.runFor(400)
+  await next(page)
+  await expect(page.getByRole('heading', { name: 'What do you weigh?' })).toBeVisible()
+  await next(page)
+  await page.getByRole('button', { name: /^Active/ }).click()
+  await page.getByRole('button', { name: /^Build muscle/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sam, this is your day.' })).toBeVisible()
+  await next(page, 'Looks good')
+  await fill(page, '1234')
+  await next(page, 'Make my account')
+  await expect(page.getByRole('alert')).toContainText('first people guess')
+  await page.getByLabel(/PIN/).fill('8305')
+  await next(page, 'Make my account')
+  const code = (await page.getByLabel('Recovery code').innerText()).replace('\n', '-')
+  expect(code).toMatch(/^\w{4}-\w{4}-\w{4}-\w{4}$/)
+  await next(page, 'I saved it')
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  const mine = await saved(page)
+  expect(mine).toMatchObject({ welcomed: true, body: 'male', profile: { name: 'Sam', height: 69, activity: 'active', goal: 'gain' } })
+  expect(mine.days['2026-05-13'].weight).toBe(160)
+  expect(mine.goals.kcal).toBeGreaterThan(2500)
+
+  const mac = await another(browser)
+  await s.connect(mac)
+  await open(mac, { seeded: false, fresh: true })
+  await next(mac, 'I have an account')
+  await fill(mac, '9174')
+  await next(mac, 'Log in')
+  await expect(mac.getByRole('alert')).toContainText('does not match')
+  await mac.getByLabel(/PIN/).fill('8305')
+  await next(mac, 'Log in')
+  await expect(mac.getByRole('heading', { name: 'Today' })).toBeVisible()
+  expect(await saved(mac)).toMatchObject({ profile: { name: 'Sam' }, goals: mine.goals })
+
+  // Forgot the PIN: the code sets a new one, shows the next code, and the other phone is logged out but keeps its log.
+  const third = await another(browser)
+  await s.connect(third)
+  await open(third, { seeded: false, fresh: true })
+  await next(third, 'I have an account')
+  await next(third, 'I forgot my PIN')
+  await fill(third, '6028')
+  await third.getByLabel('Recovery code').fill(code)
+  await next(third, 'Set it')
+  await expect(third.getByRole('heading', { name: 'Keep this code.' })).toBeVisible()
+  expect((await third.getByLabel('Recovery code').innerText()).replace('\n', '-')).not.toBe(code)
+  await next(third, 'I saved it')
+  await expect(third.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByText('Logged out. Log in to keep saving online')).toBeVisible()
+  expect((await saved(page)).profile.name).toBe('Sam')
+})
+
+test('two devices: logs made with no signal meet up, and nothing is lost', async ({ page, browser }) => {
+  const s = await server()
+  await s.connect(page)
+  await open(page, { route: 'account' })
+  await fill(page, '8305')
+  await next(page, 'Make my account')
+  await next(page, 'I saved it')
+  await expect(page.getByText('Saved online')).toBeVisible()
+
+  const mac = await another(browser)
+  await s.connect(mac)
+  await open(mac, { seeded: false, route: 'account' })
+  await next(mac, 'Log in')
+  await fill(mac, '8305')
+  await next(mac, 'Log in')
+  await expect(mac.getByRole('heading', { name: 'Today' })).toBeVisible()
+  expect((await saved(mac)).sessions).toHaveLength(13)
+
+  s.down.add(page)
+  await page.goto('#/today')
+  await page.getByRole('button', { name: 'Add 16 ounces of water' }).click()
+  await page.clock.runFor(3000)
+  await mac.getByLabel('Log anything').fill('called mom')
+  await mac.keyboard.press('Enter')
+  await mac.clock.runFor(3000)
+  await mac.goto('#/account')
+  await expect(mac.getByText('Saved online')).toBeVisible()
+  await page.goto('#/account')
+  await expect(page.getByText(/Goes online when there is signal/)).toBeVisible()
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await page.getByRole('button', { name: /Tap again/ }).click()
+  await expect(page.getByRole('button', { name: /not online yet/ })).toBeVisible()
+
+  s.down.delete(page)
+  await next(page, 'Sync now')
+  await expect(page.getByText('Saved online')).toBeVisible()
+  await next(mac, 'Sync now')
+  for (const p of [page, mac])
+    await expect
+      .poll(async () => (await saved(p)).days['2026-05-13'])
+      .toMatchObject({ water: 64, notes: [{ text: 'Called home' }, { text: 'called mom' }] })
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await page.getByRole('button', { name: /Tap again/ }).click()
+  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible()
+  expect((await saved(page)).sessions).toHaveLength(0)
+  expect(await page.evaluate(() => localStorage.getItem('lock-in-account'))).toBeNull()
+  await mac.reload()
+  expect((await saved(mac)).sessions).toHaveLength(13)
+})
+
+test('erasing everything also removes the account', async ({ page }) => {
+  const s = await server()
+  await s.connect(page)
+  await open(page, { route: 'account' })
+  await fill(page, '8305')
+  await next(page, 'Make my account')
+  await next(page, 'I saved it')
+  await page.goto('#/today')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await next(page, 'Erase everything')
+  await next(page, 'Tap again to erase it here and online')
+  await next(page, 'I have an account')
+  await fill(page, '8305')
+  await next(page, 'Log in')
+  await expect(page.getByRole('alert')).toContainText('does not match')
+})
+
+test('you: change a stat, and the calorie goal follows only when asked', async ({ page }) => {
+  await open(page, { route: 'you' })
+  await page.getByLabel('Weight (lb)').fill('180')
+  await page.keyboard.press('Tab')
+  await page.getByLabel('Goal').selectOption('lose')
+  await page.getByLabel('Height').selectOption('72')
+  expect((await saved(page)).goals.kcal).toBe(2400)
+  await page.getByRole('button', { name: /^Use / }).click()
+  const now = await saved(page)
+  expect(now).toMatchObject({ profile: { goal: 'lose', height: 72 }, days: { '2026-05-13': { weight: 180 } } })
+  expect(now.goals.kcal).not.toBe(2400)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  expect((await saved(page)).goals.kcal).toBe(2400)
+})
+
+test('skipping the walk-through keeps everything on the phone', async ({ page }) => {
+  await open(page, { seeded: false, fresh: true })
+  await next(page, 'Skip')
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+})
+
+for (const theme of ['dark', 'light'] as const) {
+  const clean = async (page: Page) =>
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.html}`)).toEqual([])
+  for (const route of ['you', 'account'])
+    test(`${route} page has no accessibility problems (${theme})`, async ({ page }) => {
+      await open(page, { route, theme })
+      await page.waitForTimeout(400)
+      await clean(page)
+    })
+  test(`walk-through has no accessibility problems (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('lock-in', JSON.stringify({ version: 1, theme: t })), theme)
+    await page.goto('')
+    await page.getByLabel('First name').fill('Sam')
+    await clean(page)
+    await next(page)
+    for (const step of ['Male', 'Next', 'Next', 'Next', /^Active/, /^Build/, 'Looks good']) {
+      await page.waitForTimeout(450)
+      await clean(page)
+      await page.getByRole('button', { name: step, exact: true }).click()
+    }
+    await page.waitForTimeout(450)
+    await clean(page)
+  })
+}

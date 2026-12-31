@@ -175,6 +175,7 @@ test('a setup link fills the calendar and leaves the address clean', async ({ pa
   await page.clock.install({ time: NOW })
   await page.goto(`#setup=${code}`)
   await page.getByRole('button', { name: 'Add them' }).click()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('button', { name: /Chemistry/ })).toBeVisible()
   expect(page.url()).not.toContain('setup')
 })
@@ -183,6 +184,7 @@ test('opens dark, even on a phone set to light', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 19, 22)')
+  await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('radio', { name: 'Light', exact: true }).click()
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(239, 237, 230)')
@@ -238,6 +240,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.reload()
   await context.setOffline(true)
   await page.reload()
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
 
@@ -320,7 +323,7 @@ test('just looking at Today saves nothing', async ({ page }) => {
   await open(page, { seeded: false })
   await page.evaluate(() => window.scrollTo(0, 2000))
   await page.clock.runFor(2000)
-  expect(await page.evaluate(() => localStorage.getItem('lock-in'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('lock-in'))).toBe('{"version":1,"welcomed":true}')
 })
 
 test('reminders: turning them on sends a locked plan, and logging changes it', async ({ page }) => {

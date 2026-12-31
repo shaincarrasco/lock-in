@@ -26,7 +26,7 @@ function Body({ onClose, initial }: { onClose: () => void; initial: string }) {
   }, [initial])
   const apply = () => {
     if (!found) return
-    if (found.kind === 'backup') replaceState(found.state)
+    if (found.kind === 'backup') replaceState({ ...found.state, welcomed: true })
     else setState((s) => mergeSchedule(s, found))
     toast(found.kind === 'backup' ? 'Everything is back' : `Added ${found.events.length} events`)
     onClose()

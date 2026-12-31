@@ -7,19 +7,33 @@ import { FoodPage } from './features/food/FoodPage.tsx'
 import { GymPage } from './features/gym/GymPage.tsx'
 import { Workout } from './features/gym/Workout.tsx'
 import { RecoverPage } from './features/recover/RecoverPage.tsx'
+import { AccountPage } from './features/settings/AccountPage.tsx'
 import { ImportSheet } from './features/settings/ImportSheet.tsx'
+import { YouPage } from './features/settings/YouPage.tsx'
 import { dueSoon } from './features/study/parts.tsx'
 import { StudyPage } from './features/study/StudyPage.tsx'
 import { TodayPage } from './features/today/TodayPage.tsx'
+import { Welcome } from './features/welcome/Welcome.tsx'
 import { UpdateBar } from './features/settings/UpdateBar.tsx'
 import { useSaveFailed, useStore } from './lib/store.ts'
 import { Dock } from './ui/Dock.tsx'
 import { go, useRoute, useToday } from './ui/hooks.ts'
 
-const PAGES = { today: TodayPage, recover: RecoverPage, gym: GymPage, food: FoodPage, study: StudyPage, calendar: CalendarPage }
+const PAGES = {
+  today: TodayPage,
+  recover: RecoverPage,
+  gym: GymPage,
+  food: FoodPage,
+  study: StudyPage,
+  calendar: CalendarPage,
+  you: YouPage,
+  account: AccountPage,
+}
 type Section = keyof typeof PAGES
 const isSection = (r: string): r is Section => r in PAGES
 const ORDER = Object.keys(PAGES)
+/** Reached from Today, with a way back instead of the app bar. */
+const ASIDE = new Set<Section>(['recover', 'you', 'account'])
 
 // A private setup link keeps its data after the #, which browsers never send to a server.
 const setup = location.hash.startsWith('#setup=') ? location.hash : ''
@@ -31,6 +45,7 @@ export function App() {
   const theme = useStore((s) => s.theme)
   const simple = useStore((s) => s.mode === 'simple')
   const due = useStore((s) => dueSoon(s.tasks, day))
+  const welcomed = useStore((s) => s.welcomed)
   const failed = useSaveFailed()
   const [incoming, setIncoming] = useState(setup)
   const section: Section = isSection(route) ? route : 'today'
@@ -76,7 +91,9 @@ export function App() {
           This phone is out of space, so new logs are not being saved. Save a backup in Settings.
         </p>
       )}
-      {route === 'workout' ? (
+      {!welcomed && !incoming && route !== 'workout' ? (
+        <Welcome />
+      ) : route === 'workout' ? (
         <Workout />
       ) : (
         <>
@@ -88,7 +105,7 @@ export function App() {
           >
             <Current />
           </motion.main>
-          {!simple && section !== 'recover' && (
+          {!simple && !ASIDE.has(section) && (
             <Dock
               current={section}
               onPick={(id) => (id === section ? window.scrollTo({ top: 0, behavior: 'smooth' }) : go(id))}

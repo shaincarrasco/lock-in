@@ -10,7 +10,8 @@ export async function open(
     route = 'today',
     theme = 'dark',
     mode = 'full',
-  }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark'; mode?: 'simple' | 'full' } = {},
+    fresh = false,
+  }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark'; mode?: 'simple' | 'full'; fresh?: boolean } = {},
 ) {
   await page.clock.install({ time: NOW })
   if (seeded) {
@@ -22,6 +23,11 @@ export async function open(
     )
   } else {
     await page.emulateMedia({ colorScheme: theme })
+    // Someone who already skipped the walk-through. `fresh` is someone who has never opened the app.
+    if (!fresh)
+      await page.addInitScript(() => {
+        if (!localStorage.getItem('lock-in')) localStorage.setItem('lock-in', '{"version":1,"welcomed":true}')
+      })
   }
   await page.goto(`#/${route}`)
   await page.getByRole('main').waitFor()
@@ -77,6 +83,8 @@ function seed(theme: string, mode: string) {
   })
   return {
     version: 1,
+    welcomed: true,
+    profile: { name: 'Sam', born: 2004, height: 70, activity: 'active', goal: 'keep' },
     gym: 'depaul-loop',
     body: 'male',
     theme,

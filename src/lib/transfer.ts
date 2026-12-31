@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { gymById } from '../data/gyms.ts'
-import { EventSchema, StateSchema, type CalendarEvent, type State } from './schema.ts'
+import { EventSchema, readState, type CalendarEvent, type State } from './schema.ts'
 import { toDay } from './dates.ts'
 
 const PREFIX = 'lockin1.'
@@ -17,7 +17,7 @@ const pipe = async (data: Uint8Array<ArrayBuffer>, t: CompressionStream | Decomp
 /** A short text code that carries data between Safari, the home screen app and other devices. */
 export const pack = async (value: unknown): Promise<string> =>
   PREFIX + toB64(await pipe(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream('gzip')))
-const unpack = async (code: string): Promise<unknown> =>
+export const unpack = async (code: string): Promise<unknown> =>
   JSON.parse(new TextDecoder().decode(await pipe(fromB64(code.slice(PREFIX.length)), new DecompressionStream('gzip'))))
 
 const at = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/)
@@ -70,8 +70,9 @@ export async function read(input: string): Promise<Incoming> {
   } catch {
     throw new ImportError('That code is cut off or is not from Lock In. Copy the whole thing and try again.')
   }
-  const backup = StateSchema.safeParse(data)
-  if (backup.success) return { kind: 'backup', state: backup.data }
+  // An older backup is missing whatever was added since, so it is filled in rather than refused.
+  if (typeof data === 'object' && data !== null && 'version' in data && 'sessions' in data && 'days' in data)
+    return { kind: 'backup', state: readState(data).state }
   const s = ScheduleSchema.safeParse(data)
   if (!s.success) throw new ImportError('That file does not look like a schedule or a Lock In backup.')
   return { kind: 'schedule', ...fromSchedule(s.data) }

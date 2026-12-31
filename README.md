@@ -18,21 +18,32 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 **Today.** Swipe the week for any earlier day. What is next, water, sleep, weight, habits and mood, plus one line that logs anything.
 
+**You.** A short walk-through sets your height, weight, goal and calories. Change any of it later.
+
 ## Your data
 
-It stays on your device. There is no account. Use Settings to save a backup or move to another phone. On iPhone, Safari and the Home Screen app keep separate data, so add it to your Home Screen first and use it from there.
+It saves on your device first and works with no signal. That is all, unless you make an account.
+
+**With an account** (a phone number and a 4-digit PIN, free) a copy goes online, so any phone or computer opens the same log. Changes made in two places are put together.
+
+- Five wrong PINs wait 15 minutes. Ten in a row lock the PIN until you use your recovery code, or set a new PIN on a phone that is still logged in. The server counts, not the app.
+- The number is stored as a keyed hash, the PIN and recovery code as slow keyed hashes, and the log encrypted. Whoever runs the server holds the key, so they could read it.
+- Numbers are not checked with a text. Someone could sign up with a number that is not theirs, but never open an account that already exists.
+- Erase everything in Settings deletes the account too.
+
+Without one, use Settings to save a backup. On iPhone, Safari and the Home Screen app keep separate data, so log in to both or use just one.
 
 Food photos go to Anthropic with your own API key, or you can use the Claude app and paste the answer back. Photo numbers are estimates.
 
 ## On a Mac
 
-`scripts/install-mac.sh` puts a Lock In app on the Desktop. It serves a local copy at `http://localhost:4317/lock-in/`, works offline and updates itself. Its data is separate from the phone's. Move it over with a backup.
+`scripts/install-mac.sh` puts a Lock In app on the Desktop. It serves a local copy at `http://localhost:4317/lock-in/`, works offline and updates itself. Log in to see the same log as your phone.
 
 ## Reminders
 
 With a private code from Settings, the app nags every few minutes until you log what is missing. The phone works out a week of reminders, locks each one so only it can read it (RFC 8291), and hands the times to `sender/index.mjs`, which passes them on. The sender holds a push address, times and locked messages, nothing else, for one phone at a time.
 
-It runs as a Neon Function with a private `reminders` bucket and an every-minute trigger. Its secrets are `APP_URL`, `SECRET`, `VAPID_PUBLIC` and `VAPID_JWK`. A code is `<sender address> <SECRET> <VAPID_PUBLIC>` in base64url.
+It runs as a Neon Function with a private `reminders` bucket and an every-minute trigger. The same function keeps accounts under `/account/`, in Postgres (`sender/schema.sql`), with a login that can only read and write rows. Its secrets are `APP_URL`, `PEPPER`, `DATA_KEY`, `DB_USER`, `DB_PASSWORD`, `SECRET`, `VAPID_PUBLIC` and `VAPID_JWK`. A code is `<sender address> <SECRET> <VAPID_PUBLIC>` in base64url.
 
 ## Work on it
 

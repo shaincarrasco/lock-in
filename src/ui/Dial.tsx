@@ -4,14 +4,28 @@ import { cn } from './cn.ts'
 
 const GAP = 11
 
-const Ticks = memo(function Ticks({ count, min, step, major }: { count: number; min: number; step: number; major: number }) {
+const Ticks = memo(function Ticks({
+  count,
+  min,
+  step,
+  major,
+  mark,
+}: {
+  count: number
+  min: number
+  step: number
+  major: number
+  mark?: (v: number) => string
+}) {
   return Array.from({ length: count }, (_, i) => {
     const v = Math.round((min + i * step) * 100) / 100
     const big = Math.abs(v / major - Math.round(v / major)) < 1e-6
     return (
       <span key={i} className="relative h-full shrink-0 snap-center" style={{ width: GAP }}>
         <span className={cn('absolute top-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full', big ? 'h-7 bg-ink-3' : 'h-4 bg-ink-3/45')} />
-        {big && <span className="absolute top-8 left-1/2 -translate-x-1/2 text-foot text-ink-2">{v}</span>}
+        {big && (
+          <span className="absolute top-8 left-1/2 -translate-x-1/2 text-foot whitespace-nowrap text-ink-2">{mark ? mark(v) : v}</span>
+        )}
       </span>
     )
   })
@@ -30,6 +44,8 @@ export function Dial({
   onSet,
   onType,
   big,
+  say,
+  mark,
 }: {
   label: string
   unit: string
@@ -45,6 +61,9 @@ export function Dial({
   onType?: () => void
   /** The number alone, as large as it gets. For a screen that already asked the question. */
   big?: boolean
+  /** Writes the value another way, like feet and inches. Must not change between renders, and neither must `mark`. */
+  say?: (v: number) => string
+  mark?: (v: number) => string
 }) {
   const box = useRef<HTMLDivElement>(null)
   const touched = useRef(false)
@@ -99,20 +118,26 @@ export function Dial({
     box.current!.scrollLeft = Math.min(count - 1, Math.max(0, live + move)) * GAP
   }
   const touch = () => (touched.current = true)
+  const number = (
+    <>
+      <span className="wide text-hero font-extrabold">{say ? say(shown) : shown}</span>
+      {unit && <span className="text-title text-ink-2">{unit}</span>}
+    </>
+  )
 
   return (
     <div data-vaul-no-drag>
-      {big && (
+      {big && onType && (
         <button
           type="button"
           onClick={onType}
           className="tap mx-auto mb-2 flex items-baseline gap-1.5"
           aria-label={`${shown} ${unit}. Type it`}
         >
-          <span className="wide text-hero font-extrabold">{shown}</span>
-          <span className="text-title text-ink-2">{unit}</span>
+          {number}
         </button>
       )}
+      {big && !onType && <p className="mb-2 flex items-baseline justify-center gap-1.5">{number}</p>}
       <div className={cn('flex min-h-11 items-center justify-between gap-3 px-4', big && 'hidden')}>
         <span className="font-semibold">{label}</span>
         <span className="flex items-center gap-1">
@@ -151,7 +176,7 @@ export function Dial({
           aria-valuemin={min}
           aria-valuemax={max}
           aria-valuenow={shown}
-          aria-valuetext={`${shown} ${unit}${value === undefined ? ', not saved yet' : ''}`}
+          aria-valuetext={`${say ? say(shown) : `${shown} ${unit}`}${value === undefined ? ', not saved yet' : ''}`}
           onScroll={onScroll}
           onPointerDown={touch}
           onTouchStart={touch}
@@ -167,7 +192,7 @@ export function Dial({
           className="no-bar h-15 cursor-pointer snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-control"
         >
           <div aria-hidden className="flex h-full w-max pt-1" style={{ paddingInline: `calc(50cqw - ${GAP / 2}px)` }}>
-            <Ticks count={count} min={min} step={step} major={major} />
+            <Ticks count={count} min={min} step={step} major={major} {...(mark && { mark })} />
           </div>
         </div>
         <span aria-hidden className="tape pointer-events-none absolute top-0 left-1/2 h-9 w-1.5 -translate-x-1/2" />

@@ -1,6 +1,6 @@
 # Lock In
 
-A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind. Everything is saved on the device. `sender/` only passes on reminders it cannot read.
+A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind. Everything is saved on the device first and works with no signal. An account is optional and keeps a copy online. `sender/` is the server: it passes on reminders it cannot read, and keeps accounts.
 
 The test for every change: could someone do it one-handed, out of breath, in a basement with no signal?
 
@@ -25,12 +25,16 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - Today opens on today. History is the week strip on top; every part of Today takes a `day`.
 - `src/data/home-exercises.ts` is training without a gym. Gyms with `home: true` show up under "Do it at home".
 - `src/data/recovery.ts` holds what helps each sore spot, with sources.
+- `src/features/welcome` is the walk-through and every phone, PIN and recovery code screen. `src/lib/targets.ts` works out calories, with sources.
+- `src/lib/account.ts` talks to the server, `src/lib/merge.ts` puts two devices together. A new list in the saved data needs a line in `LISTS` there.
+- `sender/accounts.mjs` is all the account rules. `sender/schema.sql` is the database. Try a change to it on a Neon branch first.
 - `src/lib/store.ts` is the only way to read or change saved data.
 
 ## Never
 
 - Put a name, schedule, key, setup code or real log in this repository. The page is public. Tests use made-up people.
-- Send data anywhere except the food photo to Anthropic, with the person's own key, and sealed reminders to the sender. Its code and secrets never go in this repository.
+- Send data anywhere except the food photo to Anthropic, with the person's own key, sealed reminders to the sender, and the log to the person's own account if they made one. Keys, pepper and reminder code never go in this repository.
+- Open or reset an account with a phone number alone. A try is counted before the PIN is checked, always on the server.
 - Change the shape of saved data without keeping old saves readable. Never rename an exercise or gym id.
 - Present a guess as a fact. Unsure equipment says so, photo nutrition says it is an estimate, and missing vitamin data says "no data", not 0.
 - Render text from outside as HTML.
@@ -64,6 +68,7 @@ Do these yourself when the change calls for it:
 
 - Touched a screen: run `/look`.
 - Touched `schema.ts` or `transfer.ts`: test an old save and a backup round trip.
+- Touched `accounts.mjs`: run `tests/unit/accounts.test.ts`, then try to break in.
 - Touched `foodphoto.ts`: read the current Claude API docs first.
 - A function passes 60 lines or a file passes 400: split it.
 - An effect returns the value of a browser call: use braces. Newer Chrome returns promises from scroll calls, and React crashes on them.

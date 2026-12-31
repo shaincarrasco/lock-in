@@ -3,16 +3,19 @@ import { toast } from 'sonner'
 import { NUTRIENTS } from '../../data/nutrients.ts'
 import { FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { shortDate, toDay, today, WEEKDAYS } from '../../lib/dates.ts'
-import { getKey, setKey } from '../../lib/foodphoto.ts'
-import { turnOff } from '../../lib/reminders.ts'
-import { emptyState, type State } from '../../lib/schema.ts'
-import { forgetParked, getState, newId, replaceState, setState, useStore } from '../../lib/store.ts'
+import { getKey } from '../../lib/foodphoto.ts'
+import { eraseAll, useAccount, why } from '../../lib/account.ts'
+import { showPhone } from '../../lib/phone.ts'
+import type { State } from '../../lib/schema.ts'
+import { getState, newId, setState, useStore } from '../../lib/store.ts'
 import { pack } from '../../lib/transfer.ts'
 import { Button, Field, List, Row } from '../../ui/kit.tsx'
+import { go } from '../../ui/hooks.ts'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { ImportSheet } from './ImportSheet.tsx'
 import { KeyForm } from './KeyForm.tsx'
+import { SYNC } from './sync.ts'
 import { Reminders } from './Reminders.tsx'
 
 const GOALS: { key: keyof State['goals']; label: string }[] = [
@@ -36,6 +39,7 @@ function Body({ onClose }: { onClose: () => void }) {
   const [hasKey, setHasKey] = useState(!!getKey())
   const [habit, setHabit] = useState('')
   const [sure, setSure] = useState(false)
+  const account = useAccount()
 
   const done = () => setState(() => ({ backedUpAt: Date.now() }))
   const saveFile = async () => {
@@ -68,6 +72,16 @@ function Body({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Sheet open onClose={onClose} title="Settings">
+        <List className="mt-1">
+          <Row title={s.profile?.name || 'You'} detail="Height, weight, goal" chevron onClick={() => go('you')} />
+          <Row
+            title={account ? showPhone(account.phone) : 'Make an account'}
+            detail={account ? SYNC[account.out ? 'out' : account.sync] : 'Open your log on any phone or computer'}
+            chevron
+            onClick={() => go('account')}
+          />
+        </List>
+
         <Head>Reminders</Head>
         <Reminders />
 
@@ -75,7 +89,7 @@ function Body({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-2 gap-3">
           {GOALS.map((g) => (
             <Field
-              key={g.key}
+              key={`${g.key}${s.goals[g.key]}`}
               label={g.label}
               type="number"
               inputMode="decimal"
@@ -191,7 +205,7 @@ function Body({ onClose }: { onClose: () => void }) {
 
         <Head>Your data</Head>
         <p className="mb-3 text-sub text-ink-2">
-          Everything lives on this phone, so deleting the app deletes it.{' '}
+          {account ? 'Saved on this phone and in your account.' : 'Everything lives on this phone, so deleting the app deletes it.'}{' '}
           {s.backedUpAt ? `Last backup ${shortDate(toDay(new Date(s.backedUpAt)))}.` : 'No backup yet.'}
         </p>
         <div className="flex flex-col gap-2">
@@ -208,15 +222,13 @@ function Body({ onClose }: { onClose: () => void }) {
             look="danger"
             onClick={() => {
               if (!sure) return setSure(true)
-              if (s.nag.on) void turnOff()
-              replaceState(emptyState())
-              setKey('')
-              forgetParked()
-              onClose()
-              toast('Everything was erased')
+              eraseAll().then(
+                () => toast('Everything was erased'),
+                (e: unknown) => toast(why(e)),
+              )
             }}
           >
-            {sure ? 'Tap again to erase everything' : 'Erase everything'}
+            {sure ? (account ? 'Tap again to erase it here and online' : 'Tap again to erase everything') : 'Erase everything'}
           </Button>
         </div>
 
