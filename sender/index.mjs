@@ -1,6 +1,9 @@
 // The reminder sender: a Neon Function with one private bucket. A trigger calls it every minute.
 // It holds a push address, a list of minutes, and messages only the phone can open.
+// Under /account/ it also keeps accounts, in Postgres. See accounts.mjs.
 import { createHash, createHmac, createPrivateKey, sign, timingSafeEqual } from 'node:crypto'
+import { accounts } from './accounts.mjs'
+import { database } from './database.mjs'
 
 const env = process.env
 const b64 = (x) => Buffer.from(x).toString('base64url')
@@ -66,8 +69,47 @@ const good = (p) =>
   Array.isArray(p.times) &&
   p.times.every((t) => Array.isArray(t) && Number.isInteger(t[0]) && p.messages[t[1]])
 
+let handle
+/** Set up on the first call, so a problem here can never stop the reminders. */
+function account() {
+  handle ??= accounts({ query: database(env), env })
+  return handle
+}
+const ORIGINS = [new URL(env.APP_URL).origin, 'http://localhost:4317']
+
+async function onAccount(request, name) {
+  const origin = request.headers.get('origin')
+  const headers = {
+    'access-control-allow-origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
+    'access-control-allow-methods': 'POST',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-max-age': '86400',
+    'cache-control': 'no-store',
+    vary: 'origin',
+  }
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  const answer = (status, body) => Response.json(body, { status, headers })
+  if (request.method !== 'POST') return answer(405, { error: 'unknown' })
+  if (Number(request.headers.get('content-length')) > 2_100_000) return answer(413, { error: 'too-big' })
+  try {
+    const body = JSON.parse(await request.text())
+    const token = /^Bearer (\S{20,100})$/.exec(request.headers.get('authorization') ?? '')?.[1] ?? ''
+    // The platform adds the caller's address last. Anything before it was written by the caller.
+    const ip = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? ''
+    const r = await account()(name, body, { token, ip })
+    return answer(r.status, r.body)
+  } catch (e) {
+    if (e instanceof SyntaxError) return answer(400, { error: 'bad-data' })
+    // oxlint-disable-next-line no-console -- the only way to see what happened
+    console.error(`account: ${e.message}`)
+    return answer(500, { error: 'broken' })
+  }
+}
+
 export default {
   async fetch(request) {
+    const path = new URL(request.url).pathname
+    if (path.startsWith('/account/')) return onAccount(request, path.slice(9))
     const headers = {
       'access-control-allow-origin': new URL(env.APP_URL).origin,
       'access-control-allow-methods': 'PUT, DELETE',
