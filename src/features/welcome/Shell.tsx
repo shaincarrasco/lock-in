@@ -30,6 +30,7 @@ export function Shell({
   return (
     <form
       noValidate
+      data-hold
       onSubmit={(e) => {
         e.preventDefault()
         if (ready && !busy) onNext?.()

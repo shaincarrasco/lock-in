@@ -14,7 +14,6 @@ import { dueSoon } from './features/study/parts.tsx'
 import { StudyPage } from './features/study/StudyPage.tsx'
 import { TodayPage } from './features/today/TodayPage.tsx'
 import { Welcome } from './features/welcome/Welcome.tsx'
-import { UpdateBar } from './features/settings/UpdateBar.tsx'
 import { useSaveFailed, useStore } from './lib/store.ts'
 import { Dock } from './ui/Dock.tsx'
 import { go, useRoute, useToday } from './ui/hooks.ts'
@@ -121,7 +120,6 @@ export function App() {
         </>
       )}
       <ImportSheet open={!!incoming} initial={incoming} onClose={() => setIncoming('')} />
-      <UpdateBar quiet={route === 'workout'} />
       <Toaster
         position="top-center"
         duration={3500}

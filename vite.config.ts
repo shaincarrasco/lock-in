@@ -9,6 +9,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // src/lib/update.ts registers it and decides when to switch.
+      injectRegister: false,
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
@@ -28,7 +30,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
         maximumFileSizeToCacheInBytes: 4_000_000,
-        importScripts: ['push.js'],
+        skipWaiting: true,
+        clientsClaim: true,
+        importScripts: ['worker.js'],
       },
     }),
   ],
