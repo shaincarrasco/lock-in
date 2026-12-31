@@ -56,10 +56,14 @@ function Checklist({ id, open, onClose, onBack }: { id: string; open: boolean; o
     checks[id]?.[e] !== undefined
       ? 'You checked this'
       : gym.equipment[e] === 'yes'
-        ? 'Listed by the gym'
+        ? gym.source
+          ? 'Listed by the gym'
+          : 'Part of this plan'
         : gym.equipment[e] === 'likely'
           ? 'Likely, not confirmed'
-          : 'Not listed'
+          : gym.source
+            ? 'Not listed'
+            : undefined
   return (
     <Sheet
       open={open}
@@ -82,9 +86,11 @@ function Checklist({ id, open, onClose, onBack }: { id: string; open: boolean; o
           </a>
         )}
       </p>
-      <p className="mb-2 font-semibold">Next time you are there, flip anything that is wrong.</p>
+      <p className="mb-2 font-semibold">
+        {gym.home ? 'Turn on anything else you have.' : 'Next time you are there, flip anything that is wrong.'}
+      </p>
       <List>
-        {ALL_EQUIPMENT.map((e) => (
+        {ALL_EQUIPMENT.filter((e) => gym.home || e !== 'dumbbell').map((e) => (
           <Row
             key={e}
             title={EQUIPMENT[e]}

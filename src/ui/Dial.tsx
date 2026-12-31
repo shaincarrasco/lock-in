@@ -29,6 +29,7 @@ export function Dial({
   start,
   onSet,
   onType,
+  big,
 }: {
   label: string
   unit: string
@@ -42,6 +43,8 @@ export function Dial({
   start: number
   onSet: (v: number) => void
   onType?: () => void
+  /** The number alone, as large as it gets. For a screen that already asked the question. */
+  big?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
   const touched = useRef(false)
@@ -99,7 +102,18 @@ export function Dial({
 
   return (
     <div data-vaul-no-drag>
-      <div className="flex min-h-11 items-center justify-between gap-3 px-4">
+      {big && (
+        <button
+          type="button"
+          onClick={onType}
+          className="tap mx-auto mb-2 flex items-baseline gap-1.5"
+          aria-label={`${shown} ${unit}. Type it`}
+        >
+          <span className="wide text-hero font-extrabold">{shown}</span>
+          <span className="text-title text-ink-2">{unit}</span>
+        </button>
+      )}
+      <div className={cn('flex min-h-11 items-center justify-between gap-3 px-4', big && 'hidden')}>
         <span className="font-semibold">{label}</span>
         <span className="flex items-center gap-1">
           <span className={cn('text-head font-bold tabular-nums', value === undefined && !moving && 'text-ink-2')}>

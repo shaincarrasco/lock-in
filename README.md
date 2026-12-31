@@ -2,6 +2,8 @@
 
 Workouts, food, study, calendar and your day, on your phone. Most things take one tap.
 
+**Two ways to use it.** Simple shows one thing at a time and nothing else. Everything puts the whole day on one scroll. Switch at the bottom of Today.
+
 **Gym.** Pick where you are and the workout changes to what that gym has, for the same muscles. The weight is already set. Type how many reps you did and it saves. A body shows what you are working.
 
 **Food.** Take a photo or search 8,000 foods. See calories, macros and 24 other nutrients. Supplements count too.
@@ -10,7 +12,11 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 **Calendar.** Classes, workouts and everything else. Move one, or that one and all later ones.
 
-**Today.** What is next, water, sleep, weight, habits and mood, plus one line that logs anything.
+**At home.** Cannot make the gym? The same muscles with bars, one dumbbell, or nothing.
+
+**Sore?** Tap where it hurts for a few easy moves. If today would train it, the app offers a day that does not.
+
+**Today.** Swipe the week for any earlier day. What is next, water, sleep, weight, habits and mood, plus one line that logs anything.
 
 ## Your data
 

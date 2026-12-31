@@ -4,9 +4,11 @@ export const EQUIPMENT = {
   bench: 'Adjustable bench',
   platform: 'Deadlift platform',
   dumbbells: 'Dumbbells',
+  dumbbell: 'One dumbbell',
   kettlebells: 'Kettlebells',
   cables: 'Cable station',
   pullupBar: 'Pull-up bar',
+  dipBars: 'Dip bars',
   trx: 'TRX straps',
   chestPress: 'Chest press machine',
   shoulderPress: 'Shoulder press machine',
@@ -35,6 +37,10 @@ export type Gym = {
   found: string
   source: { label: string; url: string } | null
   equipment: Record<Equipment, Status>
+  /** Somewhere to train on a day the gym is out of reach. */
+  home?: boolean
+  /** The heaviest weight there is, in lb. */
+  heaviest?: number
 }
 
 const has = (yes: Equipment[], likely: Equipment[]): Record<Equipment, Status> =>
@@ -135,16 +141,52 @@ export const GYMS: Gym[] = [
     ),
   },
   {
+    id: 'home-bars',
+    name: 'Home with bars',
+    short: 'Home with bars',
+    address: 'Pull-up bar and dip bars',
+    hours: 'Any time',
+    found: 'Pull-ups, dips and rows on the bars, and the floor for the rest. A loaded backpack stands in for small weights.',
+    source: null,
+    equipment: has(['pullupBar', 'dipBars'], []),
+    home: true,
+  },
+  {
+    id: 'home-dumbbell',
+    name: 'Home with one dumbbell',
+    short: 'Home with a dumbbell',
+    address: 'One dumbbell, up to 50 lb',
+    hours: 'Any time',
+    found: 'One side at a time with a single dumbbell. It never asks for more than 50 lb.',
+    source: null,
+    equipment: has(['dumbbell'], []),
+    home: true,
+    heaviest: 50,
+  },
+  {
+    id: 'home-floor',
+    name: 'No equipment',
+    short: 'No equipment',
+    address: 'Just the floor, a chair and a backpack',
+    hours: 'Any time',
+    found: 'Bodyweight moves, plus a backpack you fill with books or water bottles.',
+    source: null,
+    equipment: has([], []),
+    home: true,
+  },
+  {
     id: 'dumbbells-only',
-    name: 'Home or hotel',
-    short: 'Home or hotel',
-    address: 'Anywhere with dumbbells',
+    name: 'Dumbbells only',
+    short: 'Dumbbells only',
+    address: 'A hotel gym, or a full set at home',
     hours: 'Any time',
     found: 'A plan that needs only dumbbells and the floor.',
     source: null,
     equipment: has(['dumbbells'], []),
   },
 ]
+
+export const HOMES = GYMS.filter((g) => g.home)
 
 export const gymById = (id: string): Gym => GYMS.find((g) => g.id === id) ?? GYMS[0]!
 
@@ -153,5 +195,7 @@ export type EquipmentChecks = Record<string, Partial<Record<Equipment, boolean>>
 /** What a gym has, after the person's own checks. */
 export function equipmentAt(gymId: string, checks: EquipmentChecks): Set<Equipment> {
   const gym = gymById(gymId)
-  return new Set(ALL_EQUIPMENT.filter((e) => checks[gym.id]?.[e] ?? gym.equipment[e] !== 'unlikely'))
+  const have = new Set(ALL_EQUIPMENT.filter((e) => checks[gym.id]?.[e] ?? gym.equipment[e] !== 'unlikely'))
+  if (have.has('dumbbells')) have.add('dumbbell')
+  return have
 }

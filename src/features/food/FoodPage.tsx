@@ -14,7 +14,7 @@ import { AddFood, Stack } from './parts.tsx'
 
 export function FoodPage() {
   const today = useToday()
-  const [picked, setPicked] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(() => /\?day=(\d{4}-\d{2}-\d{2})$/.exec(location.hash)?.[1] ?? null)
   const day = picked ?? today
   const foods = useStore((s) => s.foods)
   const goals = useStore((s) => s.goals)

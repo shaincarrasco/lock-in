@@ -153,6 +153,16 @@ function Body({ onClose }: { onClose: () => void }) {
 
         <Head>Look</Head>
         <Segmented
+          label="Mode"
+          value={s.mode}
+          onChange={(mode) => setState(() => ({ mode }))}
+          options={[
+            { value: 'simple', label: 'Simple' },
+            { value: 'full', label: 'Everything' },
+          ]}
+        />
+        <div className="h-2" />
+        <Segmented
           label="Theme"
           value={s.theme}
           onChange={(theme) => setState(() => ({ theme }))}

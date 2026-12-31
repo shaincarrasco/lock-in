@@ -5,7 +5,7 @@ import { useStore } from '../lib/store.ts'
 
 /* Artwork: react-muscle-highlighter (MIT, © 2024 My Muscle Contributors). */
 export type Side = 'front' | 'back'
-const VIEW = {
+export const VIEW = {
   male: { front: '90 60 544 1340', back: '814 60 544 1340' },
   female: { front: '45 60 544 1380', back: '870 40 544 1380' },
 } as const

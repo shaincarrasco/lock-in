@@ -11,6 +11,13 @@ export const FOCUS_INFO: Record<Focus, { name: string; muscles: string }> = {
   legs: { name: 'Legs', muscles: 'Quads, hamstrings, glutes and calves' },
 }
 
+/** What each day works hardest. Rear shoulders on pull day are light enough to leave out. */
+export const FOCUS_MUSCLES: Record<Focus, Muscle[]> = {
+  push: ['chest', 'deltoids', 'triceps'],
+  pull: ['upper-back', 'trapezius', 'biceps', 'forearm'],
+  legs: ['quadriceps', 'hamstring', 'gluteal', 'calves', 'abs', 'lower-back'],
+}
+
 export type PlannedSlot = { slot: Slot; sets: number; lo: number; hi: number; rest: number; prefer?: string[] }
 
 /**

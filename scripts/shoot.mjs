@@ -25,6 +25,13 @@ for (const theme of themes) {
     await page.waitForTimeout(700)
     await page.screenshot({ path: `shots/${theme}-${name.toLowerCase()}.png` })
   }
+  await page.goto('#/recover')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `shots/${theme}-recover.png` })
+  await page.goto('#/today')
+  await page.getByRole('radio', { name: 'Simple' }).click()
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `shots/${theme}-simple.png` })
   await page.goto('#/gym')
   await page.getByRole('button', { name: /^Start/ }).click()
   await page.waitForTimeout(900)

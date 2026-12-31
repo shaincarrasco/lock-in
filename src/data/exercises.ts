@@ -1,4 +1,5 @@
 import type { Equipment } from './gyms.ts'
+import { homeExercises } from './home-exercises.ts'
 
 export type Muscle =
   | 'chest'
@@ -75,9 +76,11 @@ export type Exercise = {
   /** Machine stacks differ between gyms, so their history stays with the gym. */
   perGym: boolean
   cue: string
+  /** Used instead of the slot's range when the move is too easy or too hard for it. */
+  reps?: [number, number]
 }
 
-type Opts = Partial<Pick<Exercise, 'step' | 'load' | 'perGym'>>
+type Opts = Partial<Pick<Exercise, 'step' | 'load' | 'perGym' | 'reps'>>
 const ex = (
   id: string,
   name: string,
@@ -89,9 +92,9 @@ const ex = (
   cue: string,
   o: Opts = {},
 ): Exercise => {
-  const dumbbell = needs.includes('dumbbells')
-  const free = needs.some((n) => n === 'dumbbells' || n === 'barbell' || n === 'kettlebells')
-  const bodyweight = !free && needs.every((n) => n === 'pullupBar' || n === 'trx')
+  const dumbbell = needs.includes('dumbbells') || needs.includes('dumbbell')
+  const free = dumbbell || needs.some((n) => n === 'barbell' || n === 'kettlebells')
+  const bodyweight = !free && needs.every((n) => n === 'pullupBar' || n === 'dipBars' || n === 'trx')
   return {
     id,
     name,
@@ -107,6 +110,8 @@ const ex = (
     ...o,
   }
 }
+
+export type MakeExercise = typeof ex
 
 /** Within a slot, best option first. */
 export const EXERCISES: Exercise[] = [
@@ -161,7 +166,6 @@ export const EXERCISES: Exercise[] = [
     35,
     'Pause with elbows on the floor, then press.',
   ),
-  ex('push-up', 'Push-up', 'flat-press', [], ['chest'], ['triceps', 'deltoids', 'abs'], 0, 'Body in one line, chest to the floor.'),
 
   ex(
     'incline-db',
@@ -274,16 +278,6 @@ export const EXERCISES: Exercise[] = [
 
   ex('pushdown', 'Rope pushdown', 'pushdown', ['cables'], ['triceps'], ['forearm'], 30, 'Elbows stay at your sides, spread the rope.'),
   ex(
-    'close-push-up',
-    'Close-grip push-up',
-    'pushdown',
-    [],
-    ['triceps'],
-    ['chest', 'deltoids'],
-    0,
-    'Hands under your chest, elbows brush your sides.',
-  ),
-  ex(
     'cable-overhead-ext',
     'Overhead cable extension',
     'overhead-triceps',
@@ -297,7 +291,7 @@ export const EXERCISES: Exercise[] = [
     'db-overhead-ext',
     'Overhead dumbbell extension',
     'overhead-triceps',
-    ['dumbbells'],
+    ['dumbbell'],
     ['triceps'],
     [],
     25,
@@ -340,7 +334,7 @@ export const EXERCISES: Exercise[] = [
     'db-row-high',
     'Dumbbell row to hip',
     'vertical-pull',
-    ['dumbbells'],
+    ['dumbbell'],
     ['upper-back'],
     ['biceps', 'forearm'],
     35,
@@ -382,7 +376,7 @@ export const EXERCISES: Exercise[] = [
     'one-arm-row',
     'One-arm dumbbell row',
     'row',
-    ['dumbbells'],
+    ['dumbbell'],
     ['upper-back', 'trapezius'],
     ['biceps', 'forearm'],
     40,
@@ -404,7 +398,7 @@ export const EXERCISES: Exercise[] = [
     'db-pullover',
     'Dumbbell pullover',
     'pullover',
-    ['dumbbells'],
+    ['dumbbell'],
     ['upper-back'],
     ['chest', 'triceps'],
     30,
@@ -496,7 +490,7 @@ export const EXERCISES: Exercise[] = [
     'goblet-squat',
     'Goblet squat',
     'squat',
-    ['dumbbells'],
+    ['dumbbell'],
     ['quadriceps', 'gluteal'],
     ['adductors', 'abs'],
     45,
@@ -582,7 +576,7 @@ export const EXERCISES: Exercise[] = [
     'db-bridge',
     'Dumbbell glute bridge',
     'glutes',
-    ['dumbbells'],
+    ['dumbbell'],
     ['gluteal'],
     ['hamstring'],
     50,
@@ -618,11 +612,11 @@ export const EXERCISES: Exercise[] = [
     'heel-goblet',
     'Heel-raised goblet squat',
     'leg-extension',
-    ['dumbbells'],
+    ['dumbbell'],
     ['quadriceps'],
     ['gluteal'],
     30,
-    'Heels on small plates, knees travel forward.',
+    'Heels on a thick book or small plates, knees travel forward.',
     { load: 'total' },
   ),
 
@@ -641,7 +635,7 @@ export const EXERCISES: Exercise[] = [
     'db-leg-curl',
     'Lying dumbbell leg curl',
     'leg-curl',
-    ['dumbbells'],
+    ['dumbbell'],
     ['hamstring'],
     ['calves'],
     15,
@@ -667,7 +661,7 @@ export const EXERCISES: Exercise[] = [
     'db-calf-raise',
     'Single-leg calf raise',
     'calves',
-    ['dumbbells'],
+    ['dumbbell'],
     ['calves'],
     [],
     20,
@@ -687,6 +681,7 @@ export const EXERCISES: Exercise[] = [
     'Tuck your hips up at the top, no swinging.',
   ),
   ex('dead-bug', 'Dead bug', 'core', [], ['abs'], ['obliques'], 0, 'Lower back stays glued down. Count each side.'),
+  ...homeExercises(ex),
 ]
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]))

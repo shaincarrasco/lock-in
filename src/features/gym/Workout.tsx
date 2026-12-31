@@ -28,7 +28,10 @@ export function Workout() {
   return <Live session={session} />
 }
 function NoWorkout() {
-  useEffect(() => go('gym'), [])
+  useEffect(() => {
+    // Finishing already chose where to go. This is for opening the address with nothing running.
+    if (location.hash.startsWith('#/workout')) go('today')
+  }, [])
   return null
 }
 
@@ -268,10 +271,9 @@ function Live({ session }: { session: Session }) {
                         {setsText(last.sets)}
                       </>
                     ) : (
-                      <>First time. Pick a weight you could lift a few extra times.</>
+                      ex.cue
                     )}
                   </p>
-                  <p className="text-sub text-ink-2 short:hidden">{ex.cue}</p>
                 </div>
                 <button
                   type="button"
@@ -378,7 +380,7 @@ function Live({ session }: { session: Session }) {
 }
 const finishAndGo = () => {
   finish()
-  go('gym')
+  go('today')
 }
 
 function Elapsed({ since }: { since: number }) {
@@ -401,7 +403,7 @@ function Rest({ total }: { total: number }) {
   const on = until !== null && left > 0
   return (
     <div
-      className="mx-5 mb-2 flex h-11 shrink-0 items-center gap-1 overflow-hidden rounded-control bg-sunken"
+      className={cn('mx-5 mb-2 flex h-11 shrink-0 items-center gap-1 overflow-hidden rounded-control', on && 'bg-sunken')}
       role="timer"
       aria-label="Rest"
     >
@@ -433,7 +435,7 @@ function Rest({ total }: { total: number }) {
           </button>
         </>
       ) : (
-        <span className="px-3.5 text-sub text-ink-2">Lift, then type your reps. It saves itself.</span>
+        <span className="w-full text-center text-sub text-ink-2">Lift, then type your reps.</span>
       )}
     </div>
   )

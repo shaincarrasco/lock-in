@@ -3,7 +3,7 @@ import { today } from '../../lib/dates.ts'
 import type { Focus } from '../../data/plan.ts'
 import type { Entry, Session } from '../../lib/schema.ts'
 import { getState, newId, setState } from '../../lib/store.ts'
-import { makeEntry, moveSession, startSession } from '../../lib/training.ts'
+import { asPlanned, makeEntry, moveSession, startSession } from '../../lib/training.ts'
 import { go } from '../../ui/hooks.ts'
 import { armBeep } from './beep.ts'
 
@@ -37,7 +37,7 @@ export const swapExercise = (i: number, exercise: string): void =>
     const a = s.active
     const e = a?.entries[i]
     if (!a || !e) return {}
-    const fresh = makeEntry(exercise, e, s.sessions, a.gym, a.date)
+    const fresh = makeEntry(exercise, asPlanned(e, a), s.sessions, a.gym, a.date)
     // Finished sets stay with the exercise they were done on.
     const kept = e.done.length
       ? [

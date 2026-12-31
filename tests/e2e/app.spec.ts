@@ -50,16 +50,17 @@ test('a whole workout can be finished with the keypad and undone', async ({ page
   await page.getByRole('button', { name: 'Undo last set' }).click()
   await page.getByRole('button', { name: '8', exact: true }).click()
   await page.getByRole('button', { name: 'Save workout' }).click()
-  await expect(page.getByText('Done for today. This is what comes next.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Legs, done' })).toBeVisible()
   expect((await saved(page)).sessions.at(-1).focus).toBe('legs')
 })
 
 test('switching gyms changes the exercises and keeps the slots', async ({ page }) => {
   await open(page, { route: 'gym' })
   await page.getByRole('radio', { name: 'Push' }).click()
+  await page.getByRole('button', { name: /6 exercises/ }).click()
   const names = () => page.getByRole('main').getByRole('listitem').allTextContents()
   const before = await names()
-  await page.getByRole('button', { name: 'DePaul Loop Switch' }).click()
+  await page.getByRole('button', { name: 'DePaul Loop. Switch gym' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /Blink/ }).click()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: /Blink/ }).first()).toBeVisible()
@@ -115,6 +116,7 @@ test('study: the timer logs time to the class', async ({ page }) => {
 
 test('today: one line logs water, sleep and anything else', async ({ page }) => {
   await open(page, { seeded: false })
+  await page.getByRole('radio', { name: 'Everything' }).click()
   for (const line of ['water 16', 'slept 7.5', 'read 30m']) {
     await page.getByLabel('Log anything').fill(line)
     await page.keyboard.press('Enter')
@@ -208,6 +210,13 @@ for (const theme of ['dark', 'light'] as const)
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Start' }).click()
     await check('Workout')
+    await page.goto('#/recover')
+    await page.getByRole('button', { name: 'Knees, front' }).dispatchEvent('click')
+    await page.getByRole('button', { name: 'Chest, front' }).dispatchEvent('click')
+    await check('Recover')
+    await page.goto('#/today')
+    await page.getByRole('radio', { name: 'Simple' }).click()
+    await check('Simple')
     expect(found).toEqual([])
   })
 
@@ -216,8 +225,8 @@ test('nothing scrolls sideways, on a small phone or a tall one', async ({ page }
   await open(page)
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const name of ['Today', 'Gym', 'Food', 'Study', 'Calendar']) {
-      await tab(page, name)
+    for (const name of ['today', 'gym', 'food', 'study', 'calendar', 'recover']) {
+      await page.goto(`#/${name}`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0)
     }
   }
@@ -289,7 +298,8 @@ test('today is one scroll: a dial saves where it stops, and the rest is one tap 
   await expect.poll(async () => (await day()).sleep).not.toBe(before)
   await dial.press('ArrowRight')
   await page.clock.runFor(1000)
-  await expect(dial).toHaveAttribute('aria-valuenow', String((await day()).sleep))
+  // What the dial shows is what gets saved, once it settles.
+  await expect.poll(async () => String((await day()).sleep) === (await dial.getAttribute('aria-valuenow'))).toBe(true)
 
   await page.getByRole('button', { name: /Save 160 lb/ }).click()
   expect((await day()).weight).toBe(160)
@@ -301,8 +311,8 @@ test('today is one scroll: a dial saves where it stops, and the rest is one tap 
   await page.getByRole('button', { name: 'Study World History' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
   await page.getByRole('checkbox', { name: /Problem set 4/ }).click()
-  await expect(page.getByText('Done: Problem set 4')).toBeVisible()
-  await page.getByRole('button', { name: 'Undo' }).last().click()
+  // Toasts stack, so undo the one that belongs to this task.
+  await page.locator('[data-sonner-toast]', { hasText: 'Done: Problem set 4' }).getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByRole('checkbox', { name: /Problem set 4/ })).toBeVisible()
 })
 
@@ -360,4 +370,69 @@ test('reminders: turning them on sends a locked plan, and logging changes it', a
   await page.getByRole('button', { name: 'Take Creatine' }).click()
   await page.clock.runFor(1000)
   await expect.poll(() => plans.length).toBe(2)
+})
+
+test.describe('simple mode', () => {
+  test('is where a new person lands, asks one thing at a time, and remembers what was put off', async ({ page }) => {
+    await open(page, { seeded: false })
+    await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'How long did you sleep?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Save 8 h' }).click()
+    expect((await saved(page)).days['2026-05-13'].sleep).toBe(8)
+    await expect(page.getByRole('heading', { name: 'What do you weigh?' })).toBeVisible()
+    await page.getByRole('button', { name: 'Later' }).click()
+    await expect(page.getByRole('heading', { name: 'Legs' })).toBeVisible()
+    await page.getByRole('button', { name: /^Food/ }).click()
+    await page.getByRole('button', { name: 'Back to today' }).click()
+    await expect(page.getByRole('heading', { name: 'Legs' })).toBeVisible()
+  })
+
+  test('no gym today: the same day at home, without changing your gym', async ({ page }) => {
+    await open(page, { mode: 'simple' })
+    await page.getByRole('button', { name: 'Later' }).click()
+    await page.getByRole('button', { name: /Do it at home/ }).click()
+    await page.getByRole('button', { name: 'Start legs: Home with one dumbbell' }).click()
+    await expect(page.getByRole('heading', { name: 'Goblet squat' })).toBeVisible()
+    const s = await saved(page)
+    expect(s.active).toMatchObject({ gym: 'home-dumbbell', focus: 'legs' })
+    expect(s.gym).toBe('depaul-loop')
+    for (const e of s.active.entries) expect(e.weight).toBeLessThanOrEqual(50)
+  })
+
+  test('sore spots get a routine that runs by itself', async ({ page }) => {
+    await open(page, { mode: 'simple' })
+    await page.getByRole('button', { name: /^Sore/ }).click()
+    await page.getByRole('button', { name: 'Quads, front' }).dispatchEvent('click')
+    await page.getByRole('button', { name: /Loosen up/ }).click()
+    await expect(page.getByRole('heading', { name: 'Walk' })).toBeVisible()
+    await page.clock.runFor(121_000)
+    await expect(page.getByRole('heading', { name: 'Roll your thighs' })).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await page.getByRole('button', { name: 'Done' }).click()
+    expect((await saved(page)).days['2026-05-13']).toMatchObject({ sore: ['quadriceps'], recovered: true })
+  })
+
+  test('a sore muscle in today’s workout offers a day that spares it', async ({ page }) => {
+    await open(page, { mode: 'simple', route: 'recover' })
+    await page.getByRole('button', { name: 'Quads, front' }).dispatchEvent('click')
+    await page.getByRole('button', { name: 'Back to today' }).click()
+    await page.getByRole('button', { name: 'Later' }).click()
+    await page.getByRole('button', { name: 'Do push instead' }).click()
+    expect((await saved(page)).active.focus).toBe('push')
+  })
+
+  test('a past day opens from the week and can be fixed', async ({ page }) => {
+    await open(page, { mode: 'simple' })
+    await page.getByRole('button', { name: /^Tuesday, May 12/ }).click()
+    await expect(page.getByRole('heading', { name: 'Pull' })).toBeVisible()
+    const before = (await saved(page)).days['2026-05-12'].water
+    await page.getByRole('button', { name: /^Water/ }).click()
+    await page.getByRole('button', { name: 'Add 8 ounces of water' }).click()
+    expect((await saved(page)).days['2026-05-12'].water).toBe(before + 8)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: /^Food/ }).click()
+    await expect(page.getByText('Turkey sandwich').first()).toBeVisible()
+    await page.getByRole('button', { name: 'Back to today' }).click()
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  })
 })

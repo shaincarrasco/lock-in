@@ -5,13 +5,21 @@ export const NOW = new Date('2026-05-13T13:05:00-05:00')
 
 export async function open(
   page: Page,
-  { seeded = true, route = 'today', theme = 'dark' }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark' } = {},
+  {
+    seeded = true,
+    route = 'today',
+    theme = 'dark',
+    mode = 'full',
+  }: { seeded?: boolean; route?: string; theme?: 'light' | 'dark'; mode?: 'simple' | 'full' } = {},
 ) {
   await page.clock.install({ time: NOW })
   if (seeded) {
-    await page.addInitScript((state) => {
-      if (!localStorage.getItem('lock-in')) localStorage.setItem('lock-in', JSON.stringify(state))
-    }, seed(theme))
+    await page.addInitScript(
+      (state) => {
+        if (!localStorage.getItem('lock-in')) localStorage.setItem('lock-in', JSON.stringify(state))
+      },
+      seed(theme, mode),
+    )
   } else {
     await page.emulateMedia({ colorScheme: theme })
   }
@@ -25,7 +33,7 @@ const day = (n: number) => {
 }
 const at = (n: number, h: number) => NOW.getTime() + n * 86_400_000 + (h - 13) * 3_600_000
 
-function seed(theme: string) {
+function seed(theme: string, mode: string) {
   const entry = (exercise: string, slot: string, weight: number, reps: number[], n: number) => ({
     exercise,
     slot,
@@ -72,6 +80,7 @@ function seed(theme: string) {
     gym: 'depaul-loop',
     body: 'male',
     theme,
+    mode,
     goals: { kcal: 2400, protein: 160, carbs: 260, fat: 75, water: 100, sleep: 8 },
     checks: {},
     week: ['push', 'pull', 'legs', 'push', 'pull', 'legs', null],

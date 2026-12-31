@@ -21,7 +21,10 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/data` gyms, exercises, plan, nutrients. Facts carry a source.
 - `src/ui` shared parts. `src/features/<section>` screens.
 - `src/lib/nags.ts` decides what is missing right now. Anything new that can be logged gets a rule there and a `log-<id>` spot on Today.
-- Today is one scroll that logs everything. Numbers use `ui/Dial.tsx`.
+- Two modes, `state.mode`. Simple (the default) shows one thing at a time: `src/lib/now.ts` picks it, `today/NowCard.tsx` shows it. Everything is one scroll that logs it all (`today/Full.tsx`). A new feature earns a place in Simple only if most people need it most days.
+- Today opens on today. History is the week strip on top; every part of Today takes a `day`.
+- `src/data/home-exercises.ts` is training without a gym. Gyms with `home: true` show up under "Do it at home".
+- `src/data/recovery.ts` holds what helps each sore spot, with sources.
 - `src/lib/store.ts` is the only way to read or change saved data.
 
 ## Never

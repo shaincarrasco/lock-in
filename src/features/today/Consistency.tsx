@@ -2,7 +2,6 @@
  * Activity grid based on the GitHub Calendar from componentry.dev (MIT, © 2026 Harsh Jadhav).
  * Reads your own log instead of GitHub, and answers to taps instead of hover.
  */
-import { useState } from 'react'
 import { addDays, relativeDay, weekOf, type Day } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
 import { cn } from '../../ui/cn.ts'
@@ -23,10 +22,19 @@ export function activity(s: Pick<State, 'sessions' | 'foods' | 'studied' | 'days
   return m
 }
 
-export function Consistency({ today, data }: { today: Day; data: Map<Day, Set<string>> }) {
-  const [picked, setPicked] = useState(today)
+/** Tap a square to open that day. */
+export function Consistency({
+  day: picked,
+  today,
+  data,
+  onPick,
+}: {
+  day: Day
+  today: Day
+  data: Map<Day, Set<string>>
+  onPick: (d: Day) => void
+}) {
   const first = addDays(weekOf(today)[0]!, -(WEEKS - 1) * 7)
-  const what = [...(data.get(picked) ?? [])]
   return (
     <div className="rounded-card bg-surface p-5">
       <div className="grid grid-flow-col grid-rows-7 gap-1">
@@ -34,18 +42,17 @@ export function Consistency({ today, data }: { today: Day; data: Map<Day, Set<st
           <button
             key={d}
             type="button"
-            tabIndex={d === picked ? 0 : -1}
+            tabIndex={d === (picked < first ? today : picked) ? 0 : -1}
             disabled={d > today}
             aria-pressed={d === picked}
             aria-label={`${relativeDay(d, today)}: ${[...(data.get(d) ?? [])].join(', ') || 'nothing logged'}`}
-            onClick={() => setPicked(d)}
+            onClick={() => onPick(d)}
             onKeyDown={(e) => {
               const n = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key]
               if (!n) return
               e.preventDefault()
               const next = addDays(d, n)
               if (next >= first && next <= today) {
-                setPicked(next)
                 const all = [...e.currentTarget.parentElement!.children] as HTMLElement[]
                 all[all.indexOf(e.currentTarget) + n]?.focus()
               }
@@ -58,10 +65,6 @@ export function Consistency({ today, data }: { today: Day; data: Map<Day, Set<st
           />
         ))}
       </div>
-      <p aria-live="polite" className="mt-3.5 text-sub text-ink-2">
-        <b className="font-semibold text-ink">{relativeDay(picked, today)}</b>:{' '}
-        {what.length ? what.join(', ').toLowerCase() : 'nothing logged'}
-      </p>
     </div>
   )
 }

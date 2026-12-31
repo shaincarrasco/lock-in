@@ -1,22 +1,23 @@
-import { Dumbbell, MapPin, Play } from 'lucide-react'
+import { ChevronDown, Dumbbell, MapPin, Play } from 'lucide-react'
 import { useState } from 'react'
 import { equipmentAt, gymById } from '../../data/gyms.ts'
 import { buildWorkout, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
-import { clock, duration, relativeDay, weekOf } from '../../lib/dates.ts'
-import { volume } from '../../lib/progression.ts'
+import { clock, relativeDay, weekOf } from '../../lib/dates.ts'
 import type { Session } from '../../lib/schema.ts'
 import { setState, useStore } from '../../lib/store.ts'
 import { makeEntry, musclesOf, nextVariant, planFor } from '../../lib/training.ts'
 import { exerciseById } from '../../data/exercises.ts'
 import { BodyMap } from '../../ui/BodyMap.tsx'
 import { go, useToday } from '../../ui/hooks.ts'
-import { Button, Empty, List, Page, Row, Section } from '../../ui/kit.tsx'
+import { Button, Empty, List, Page, Row, Section, TextButton } from '../../ui/kit.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
-import { Sheet } from '../../ui/Sheet.tsx'
+import { cn } from '../../ui/cn.ts'
+import { AtHome } from '../today/workout.tsx'
 import { begin } from './actions.ts'
 import { ExerciseSheet } from './ExerciseSheet.tsx'
-import { loadText, setsText } from './format.ts'
+import { loadText } from './format.ts'
 import { GymSheet } from './GymSheet.tsx'
+import { PastSheet } from './PastSheet.tsx'
 
 export function GymPage() {
   const day = useToday()
@@ -24,6 +25,7 @@ export function GymPage() {
   const plan = planFor(day, state)
   const [picked, setPicked] = useState<Focus | null>(null)
   const [gyms, setGyms] = useState(false)
+  const [list, setList] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [past, setPast] = useState<Session | null>(null)
 
@@ -50,16 +52,15 @@ export function GymPage() {
         : 'Rest day. This is what you did longest ago.'
 
   return (
-    <Page title="Gym">
-      <button
-        type="button"
-        onClick={() => setGyms(true)}
-        className="tap mb-3 flex min-h-13 w-full items-center gap-2.5 rounded-card bg-surface px-4 text-left"
-      >
-        <MapPin size={19} className="shrink-0 text-rope-ink" aria-hidden />
-        <span className="min-w-0 flex-1 truncate font-semibold">{gym.short}</span>
-        <span className="text-sub font-semibold text-rope-ink">Switch</span>
-      </button>
+    <Page
+      title="Gym"
+      action={
+        <TextButton onClick={() => setGyms(true)} aria-label={`${gym.short}. Switch gym`}>
+          <MapPin size={17} aria-hidden />
+          {gym.short}
+        </TextButton>
+      }
+    >
       {elsewhere && (
         <button
           type="button"
@@ -96,8 +97,6 @@ export function GymPage() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <h2 className="wide text-large font-extrabold">{FOCUS_INFO[focus].name}</h2>
                 <p className="mt-1 text-sub text-ink-2">{line}</p>
-                <p className="mt-auto pt-4 text-sub text-ink-2">{FOCUS_INFO[focus].muscles}</p>
-                <p className="text-sub text-ink-2">About {estimateMinutes(workout)} min</p>
               </div>
               <BodyMap {...muscles} side="front" className="h-44 shrink-0" />
               <BodyMap {...muscles} side="back" className="h-44 shrink-0" />
@@ -107,8 +106,19 @@ export function GymPage() {
                 <Play size={19} fill="currentColor" aria-hidden />
                 Start {FOCUS_INFO[focus].name.toLowerCase()}
               </Button>
+              {!gym.home && <AtHome focus={focus} className="mt-1 -mb-2 w-full" />}
             </div>
-            <ul className="divide-y divide-line border-t border-line">
+            <button
+              type="button"
+              aria-expanded={list}
+              onClick={() => setList(!list)}
+              className="flex min-h-14 w-full items-center gap-3 border-t border-line px-4 text-left active:bg-sunken"
+            >
+              <span className="flex-1 font-semibold">{workout.length} exercises</span>
+              <span className="text-sub text-ink-2">About {estimateMinutes(workout)} min</span>
+              <ChevronDown size={18} aria-hidden className={cn('-mr-1 text-ink-3 transition-transform', list && 'rotate-180')} />
+            </button>
+            <ul hidden={!list} className="divide-y divide-line border-t border-line">
               {workout.map((e) => {
                 const ex = exerciseById(e.exercise)
                 return (
@@ -150,43 +160,5 @@ export function GymPage() {
       <ExerciseSheet id={open} gym={gym.id} onClose={() => setOpen(null)} />
       {past && <PastSheet session={past} onClose={() => setPast(null)} />}
     </Page>
-  )
-}
-
-function PastSheet({ session, onClose }: { session: Session; onClose: () => void }) {
-  const [sure, setSure] = useState(false)
-  const minutes = ((session.endedAt ?? session.startedAt) - session.startedAt) / 60_000
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      title={`${FOCUS_INFO[session.focus].name}, ${relativeDay(session.date).toLowerCase()}`}
-      hint={`${duration(minutes)} at ${gymById(session.gym).short}. ${Math.round(volume(session)).toLocaleString('en-US')} lb moved.`}
-    >
-      <List>
-        {session.entries.map((e, i) => {
-          const ex = exerciseById(e.exercise)
-          return (
-            <Row
-              key={i}
-              title={ex.name}
-              detail={`${setsText(e.done)} reps`}
-              trail={loadText(ex, Math.max(...e.done.map((d) => d.weight)))}
-            />
-          )
-        })}
-      </List>
-      <Button
-        look="danger"
-        className="mt-3 w-full"
-        onClick={() => {
-          if (!sure) return setSure(true)
-          setState((s) => ({ sessions: s.sessions.filter((x) => x.id !== session.id) }))
-          onClose()
-        }}
-      >
-        {sure ? 'Tap again to delete for good' : 'Delete workout'}
-      </Button>
-    </Sheet>
   )
 }

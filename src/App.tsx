@@ -6,6 +6,7 @@ import { CalendarPage } from './features/calendar/CalendarPage.tsx'
 import { FoodPage } from './features/food/FoodPage.tsx'
 import { GymPage } from './features/gym/GymPage.tsx'
 import { Workout } from './features/gym/Workout.tsx'
+import { RecoverPage } from './features/recover/RecoverPage.tsx'
 import { ImportSheet } from './features/settings/ImportSheet.tsx'
 import { dueSoon } from './features/study/parts.tsx'
 import { StudyPage } from './features/study/StudyPage.tsx'
@@ -15,7 +16,7 @@ import { useSaveFailed, useStore } from './lib/store.ts'
 import { Dock } from './ui/Dock.tsx'
 import { go, useRoute, useToday } from './ui/hooks.ts'
 
-const PAGES = { today: TodayPage, gym: GymPage, food: FoodPage, study: StudyPage, calendar: CalendarPage }
+const PAGES = { today: TodayPage, recover: RecoverPage, gym: GymPage, food: FoodPage, study: StudyPage, calendar: CalendarPage }
 type Section = keyof typeof PAGES
 const isSection = (r: string): r is Section => r in PAGES
 const ORDER = Object.keys(PAGES)
@@ -28,6 +29,7 @@ export function App() {
   const route = useRoute()
   const day = useToday()
   const theme = useStore((s) => s.theme)
+  const simple = useStore((s) => s.mode === 'simple')
   const due = useStore((s) => dueSoon(s.tasks, day))
   const failed = useSaveFailed()
   const [incoming, setIncoming] = useState(setup)
@@ -86,17 +88,19 @@ export function App() {
           >
             <Current />
           </motion.main>
-          <Dock
-            current={section}
-            onPick={(id) => (id === section ? window.scrollTo({ top: 0, behavior: 'smooth' }) : go(id))}
-            items={[
-              { id: 'today', label: 'Today', icon: House },
-              { id: 'gym', label: 'Gym', icon: Dumbbell },
-              { id: 'food', label: 'Food', icon: UtensilsCrossed },
-              { id: 'study', label: 'Study', icon: BookOpen, badge: due },
-              { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-            ]}
-          />
+          {!simple && section !== 'recover' && (
+            <Dock
+              current={section}
+              onPick={(id) => (id === section ? window.scrollTo({ top: 0, behavior: 'smooth' }) : go(id))}
+              items={[
+                { id: 'today', label: 'Today', icon: House },
+                { id: 'gym', label: 'Gym', icon: Dumbbell },
+                { id: 'food', label: 'Food', icon: UtensilsCrossed },
+                { id: 'study', label: 'Study', icon: BookOpen, badge: due },
+                { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+              ]}
+            />
+          )}
         </>
       )}
       <ImportSheet open={!!incoming} initial={incoming} onClose={() => setIncoming('')} />

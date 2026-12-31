@@ -1,4 +1,5 @@
 import { FOCUS_INFO } from '../data/plan.ts'
+import { isSpot, routineFor } from '../data/recovery.ts'
 import { eventsOn } from './calendar.ts'
 import { addDays, fromDay, toDay, toMin, type Day } from './dates.ts'
 import type { State } from './schema.ts'
@@ -15,6 +16,7 @@ export const NAGS = [
   { id: 'habits', name: 'Habits' },
   { id: 'study', name: 'Study' },
   { id: 'tasks', name: 'To-dos' },
+  { id: 'sore', name: 'Sore spots' },
   { id: 'mood', name: 'Mood' },
 ] as const
 export type NagId = (typeof NAGS)[number]['id']
@@ -57,6 +59,12 @@ export function missing(s: State, day: Day, min: number): Missing[] {
 
   const due = s.tasks.filter((t) => !t.done && t.due && t.due <= day)
   if (due.length && min >= 900) add('tasks', due.length > 1 ? `${due.length} to-dos` : 'To-do', `Due: ${names(due.map((t) => t.title))}`)
+
+  // Soreness shows up a day or two after training, so that is when it is worth asking.
+  const trained = s.sessions.some((x) => x.date === addDays(day, -1) || x.date === addDays(day, -2))
+  if (log.sore === undefined && trained && min >= 600) add('sore', 'Sore?', 'Anything sore?')
+  else if (routineFor((log.sore ?? []).filter(isSpot)).length && !log.recovered && min >= 1140)
+    add('sore', 'Recovery', 'Do your recovery moves')
 
   if (!log.mood && min >= 1230) add('mood', 'Mood', 'How do you feel?')
   return out

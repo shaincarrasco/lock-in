@@ -1,8 +1,8 @@
 import { exerciseById, MUSCLE_NAMES, type Slot } from '../../data/exercises.ts'
 import { equipmentAt } from '../../data/gyms.ts'
 import { optionsFor } from '../../data/plan.ts'
-import { nextSet, historyFor } from '../../lib/progression.ts'
 import { useStore } from '../../lib/store.ts'
+import { asPlanned, makeEntry } from '../../lib/training.ts'
 import { Button, List, Note, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { swapExercise } from './actions.ts'
@@ -43,7 +43,7 @@ export function SwapSheet({
               key={e.id}
               title={e.name}
               detail={e.cue}
-              trail={loadText(e, nextSet(e.id, entry.lo, entry.hi, entry.sets, historyFor(sessions, e.id, active.gym), active.date).weight)}
+              trail={loadText(e, makeEntry(e.id, asPlanned(entry, active), sessions, active.gym, active.date).weight)}
               onClick={() => {
                 swapExercise(index, e.id)
                 onSwapped()

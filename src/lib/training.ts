@@ -1,8 +1,8 @@
 import { equipmentAt, gymById, type EquipmentChecks } from '../data/gyms.ts'
-import { exerciseById, type Slot } from '../data/exercises.ts'
-import { buildWorkout, FOCUSES, optionsFor, type Focus, type Variant } from '../data/plan.ts'
+import { exerciseById, type Muscle, type Slot } from '../data/exercises.ts'
+import { buildWorkout, FOCUS_MUSCLES, FOCUSES, optionsFor, TEMPLATE, type Focus, type Variant } from '../data/plan.ts'
 import { weekday, weekOf, type Day } from './dates.ts'
-import { historyFor, nextSet } from './progression.ts'
+import { capped, historyFor, nextSet } from './progression.ts'
 import type { CalendarEvent, Entry, Session, State } from './schema.ts'
 
 /** A and B take turns, whatever day it is, so a missed session never breaks the plan. */
@@ -31,18 +31,36 @@ export function makeEntry(
   gym: string,
   day: Day,
 ): Entry {
-  const n = nextSet(exercise, slot.lo, slot.hi, slot.sets, historyFor(sessions, exercise, gym), day)
+  const [lo, hi] = exerciseById(exercise).reps ?? [slot.lo, slot.hi]
+  const history = historyFor(sessions, exercise, gym)
+  const n = capped(nextSet(exercise, lo, hi, slot.sets, history, day), gymById(gym).heaviest, history)
   return {
     exercise,
     slot: slot.slot,
     sets: slot.sets,
-    lo: slot.lo,
-    hi: slot.hi,
+    lo,
+    hi,
     rest: slot.rest,
     weight: n.weight,
     target: n.target,
     done: [],
   }
+}
+
+/** An entry back on the plan's own rep range, so one exercise's special range never leaks into the next. */
+export const asPlanned = (e: Entry, s: Pick<Session, 'focus' | 'variant'>): Entry => {
+  const slot = TEMPLATE[s.focus][s.variant].find((x) => x.slot === e.slot)
+  return slot ? { ...e, lo: slot.lo, hi: slot.hi } : e
+}
+
+/** What today's plan would train that is already sore, and the day that would leave it alone. */
+export function soreClash(focus: Focus, sore: readonly string[], sessions: Session[]): { muscles: Muscle[]; instead: Focus | null } | null {
+  const hit = (f: Focus) => FOCUS_MUSCLES[f].filter((m) => sore.includes(m))
+  const muscles = hit(focus)
+  if (!muscles.length) return null
+  const lastDone = (f: Focus) => Math.max(0, ...sessions.filter((x) => x.focus === f).map((x) => x.startedAt))
+  const free = FOCUSES.filter((f) => !hit(f).length).sort((a, b) => lastDone(a) - lastDone(b))
+  return { muscles, instead: free[0] ?? null }
 }
 
 export function startSession(
@@ -84,7 +102,7 @@ export function moveSession(session: Session, gym: string, sessions: Session[], 
     const pick = options.find((x) => !used.has(x.id))
     if (!pick) return []
     used.add(pick.id)
-    return [makeEntry(pick.id, e, sessions, gym, session.date)]
+    return [makeEntry(pick.id, asPlanned(e, session), sessions, gym, session.date)]
   })
   return { ...session, gym, entries }
 }

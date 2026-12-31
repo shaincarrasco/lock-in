@@ -74,6 +74,9 @@ export const DayLogSchema = z.object({
   mood: z.number().int().min(1).max(5).optional(),
   energy: z.number().int().min(1).max(5).optional(),
   habits: z.array(id).optional(),
+  /** Sore body parts. An empty list means someone checked and nothing hurts. */
+  sore: z.array(text(20)).optional(),
+  recovered: z.boolean().optional(),
   notes: z.array(z.object({ id, at: z.number(), text: text(500), minutes: amount.optional() })).optional(),
 })
 
@@ -91,6 +94,8 @@ export const StateSchema = z.object({
   gym: id,
   body: z.enum(['male', 'female']),
   theme: z.enum(['system', 'light', 'dark']),
+  /** Simple shows one thing at a time. Full shows everything on one scroll. */
+  mode: z.enum(['simple', 'full']),
   goals: z.object({ kcal: amount, protein: amount, carbs: amount, fat: amount, water: amount, sleep: amount }),
   checks: z.record(z.string(), z.record(z.string(), z.boolean())),
   /** Monday to Sunday. null is a rest day. Used only on days with no workout on the calendar. */
@@ -124,6 +129,7 @@ export const emptyState = (): State => ({
   gym: 'depaul-loop',
   body: 'male',
   theme: 'dark',
+  mode: 'simple',
   goals: { kcal: 2400, protein: 160, carbs: 260, fat: 75, water: 100, sleep: 8 },
   checks: {},
   week: ['push', 'pull', 'legs', 'push', 'pull', 'legs', null],

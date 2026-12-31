@@ -1,7 +1,9 @@
 import NumberFlow from '@number-flow/react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useStore } from '../lib/store.ts'
 import { cn } from './cn.ts'
+import { go } from './hooks.ts'
 
 type ButtonProps = ComponentProps<'button'> & { look?: 'main' | 'soft' | 'plain' | 'danger' }
 export function Button({ look = 'main', className, ...p }: ButtonProps) {
@@ -31,11 +33,30 @@ export function IconButton({ label, className, ...p }: ComponentProps<'button'> 
   )
 }
 
-export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** Simple mode has no app bar, so every page but Today gets a way back. `home` marks Today, `back` always shows it. */
+export function Page({
+  title,
+  action,
+  children,
+  home,
+  back,
+}: {
+  title: string
+  action?: ReactNode
+  children: ReactNode
+  home?: boolean
+  back?: boolean
+}) {
+  const simple = useStore((s) => s.mode === 'simple')
   return (
     <div className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+112px)]">
       <header className="mb-5 flex min-h-11 items-center justify-between gap-3">
-        <h1 tabIndex={-1} className="wide text-large font-extrabold">
+        {!home && (simple || back) && (
+          <IconButton label="Back to today" onClick={() => go('today')}>
+            <ChevronLeft size={23} />
+          </IconButton>
+        )}
+        <h1 tabIndex={-1} className="wide min-w-0 flex-1 text-large font-extrabold">
           {title}
         </h1>
         {action}

@@ -65,6 +65,14 @@ export function nextSet(exerciseId: string, lo: number, hi: number, planned: num
   return { ...base, weight: w, target: Math.min(hi, lightest + 1), why: 'Same weight, one more rep than last time.' }
 }
 
+/** Nothing heavier here, so earn more reps with the heaviest there is. */
+export function capped(next: Next, heaviest: number | undefined, history: Past[]): Next {
+  if (heaviest === undefined || next.weight <= heaviest) return next
+  const at = history.find((p) => p.sets.some((s) => s.weight >= heaviest))
+  const reps = at ? Math.min(...at.sets.filter((s) => s.weight >= heaviest).map((s) => s.reps)) + 1 : next.target
+  return { ...next, weight: heaviest, target: Math.min(100, Math.max(next.target, reps)), why: 'That is the heaviest here, so add a rep.' }
+}
+
 /** Estimated one-rep max (Epley), for comparing sets with different reps. */
 export const oneRepMax = (weight: number, reps: number): number => (reps <= 0 ? 0 : reps === 1 ? weight : weight * (1 + reps / 30))
 
