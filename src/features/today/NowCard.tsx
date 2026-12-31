@@ -5,10 +5,12 @@ import { FOCUS_INFO, FOCUS_MUSCLES } from '../../data/plan.ts'
 import { eventsOn } from '../../lib/calendar.ts'
 import { type Day } from '../../lib/dates.ts'
 import { queue, type Step } from '../../lib/now.ts'
+import { missing } from '../../lib/nags.ts'
 import type { State } from '../../lib/schema.ts'
 import { updateDay } from '../../lib/store.ts'
 import { planFor } from '../../lib/training.ts'
 import { bestSide, BodyMap } from '../../ui/BodyMap.tsx'
+import { cn } from '../../ui/cn.ts'
 import { DayRing } from '../../ui/DayRing.tsx'
 import { LockMark } from '../../ui/LockMark.tsx'
 import { go, useNow } from '../../ui/hooks.ts'
@@ -20,19 +22,23 @@ import { Courses, Task } from '../study/parts.tsx'
 import { AskDial, Feel, Habits, Water } from './parts.tsx'
 import { AtHome, SoreNote, whenWhere } from './workout.tsx'
 
-/** What was put off today. Kept while the app is open, so a trip to another page does not ask again. */
-let put: { day: Day; ids: string[] } = { day: '', ids: [] }
+/** What was skipped today, and what was picked. Kept while the app is open, so a trip to another page changes nothing. */
+let put: { day: Day; ids: Step[]; pick: Step | null } = { day: '', ids: [], pick: null }
 
-/** One thing at a time: whatever matters most right now, and nothing else. */
+/** One thing at a time, the most useful first. Every other thing is one tap away above it, in any order. */
 export function NowCard({ day, state }: { day: Day; state: State }) {
   const now = new Date(useNow(30_000))
-  const steps = queue(state, day, now.getHours() * 60 + now.getMinutes())
+  const min = now.getHours() * 60 + now.getMinutes()
+  const steps = queue(state, day, min)
   const [later, setLater] = useState(() => (put.day === day ? put.ids : []))
-  useEffect(() => void (put = { day, ids: later }), [day, later])
-  const step = steps.find((s) => !later.includes(s)) ?? 'clear'
-  const waiting = steps.filter((s) => later.includes(s)).length
+  const [pick, setPick] = useState(() => (put.day === day ? put.pick : null))
+  useEffect(() => void (put = { day, ids: later, pick }), [day, later, pick])
+  const step = steps.find((s) => s === pick) ?? steps.find((s) => !later.includes(s)) ?? 'clear'
+  const names = new Map(missing(state, day, min).map((m) => [m.id, m.short]))
+  const chips = steps.map((id) => ({ id, name: names.get(id) ?? 'Workout' }))
   return (
     <div className="flex min-h-80 flex-col">
+      {chips.length > 1 && <AnyOrder chips={chips} at={step} onPick={setPick} />}
       <AnimatePresence mode="wait" initial={false}>
         <motion.section
           key={step}
@@ -43,19 +49,49 @@ export function NowCard({ day, state }: { day: Day; state: State }) {
           transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
           className="flex flex-1 flex-col"
         >
-          <Card step={step} day={day} state={state} waiting={waiting} min={now.getHours() * 60 + now.getMinutes()} />
+          <Card step={step} day={day} state={state} waiting={steps.length} min={min} />
           {step !== 'clear' && !(step === 'workout' && state.active) && (
-            <Button look="plain" className="w-full text-ink-2" onClick={() => setLater((l) => [...l, step])}>
-              Later
-            </Button>
-          )}
-          {step === 'clear' && waiting > 0 && (
-            <Button look="soft" className="mt-6 self-center" onClick={() => setLater([])}>
-              {waiting === 1 ? '1 thing' : `${waiting} things`} you left for later
+            <Button
+              look="plain"
+              className="w-full text-ink-2"
+              onClick={() => {
+                setLater((l) => [...l, step])
+                setPick(null)
+              }}
+            >
+              Skip for now
             </Button>
           )}
         </motion.section>
       </AnimatePresence>
+    </div>
+  )
+}
+
+/** Everything still open today. Tape marks the one on screen. */
+function AnyOrder({ chips, at, onPick }: { chips: { id: Step; name: string }[]; at: Step | 'clear'; onPick: (id: Step) => void }) {
+  return (
+    <div role="group" aria-label="Log any of these, in any order" className="mb-4 short:mb-3">
+      <p aria-hidden className="mb-2 text-sub text-ink-2">
+        Pick any, in any order
+      </p>
+      <div className="no-bar -mx-5 flex gap-2 overflow-x-auto px-5">
+        {chips.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={c.id === at}
+            onClick={() => onPick(c.id)}
+            className={cn(
+              'tap relative flex min-h-11 shrink-0 items-center rounded-full px-4 text-sub font-semibold',
+              c.id === at ? 'bg-sunken text-ink' : 'bg-surface text-ink-2',
+            )}
+          >
+            {c.name}
+            {c.id === at && <span aria-hidden className="tape absolute bottom-1 left-1/2 h-1 w-5 -translate-x-1/2" />}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -162,8 +198,8 @@ function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day
   const done = planFor(day, s).done
   return (
     <div className="flex flex-col items-center text-center">
-      <DayRing now={min} events={eventsOn(s.events, day)} className="w-75 short:w-60">
-        <LockMark closed={!waiting} className="h-38 short:h-28" />
+      <DayRing now={min} events={eventsOn(s.events, day)} className="w-64 short:w-44">
+        <LockMark closed={!waiting} className="h-32 short:h-20" />
       </DayRing>
       <h2 className="wide mt-4 text-[2.75rem] leading-[1.05] font-extrabold">{waiting ? 'All quiet.' : 'Locked in.'}</h2>
       <p className="mt-2 text-ink-2">{done ? `${FOCUS_INFO[done.focus].name} is done. ` : ''}Nothing to do right now.</p>
@@ -180,15 +216,18 @@ function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: numbe
   const sets = s.active?.entries.reduce((t, e) => t + e.done.length, 0)
   return (
     <>
-      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-75 short:w-58">
-        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-50 short:h-38" />
+      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-60 short:w-36">
+        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-40 short:h-24" />
       </DayRing>
-      <h2 className="wide mt-3 text-center text-[3.5rem] leading-none font-extrabold short:mt-1 short:text-[3rem]">
+      <h2 className="wide mt-2 text-center text-[3.25rem] leading-none font-extrabold short:mt-0 short:text-[2.5rem]">
         {FOCUS_INFO[focus].name}
       </h2>
-      <p className="mt-2 text-center text-ink-2">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
+      <p className="mt-1.5 text-center text-ink-2 short:mt-1">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
       {!s.active && <SoreNote focus={focus} gym={plan.gym} day={day} state={s} />}
-      <Button className="mt-5 min-h-15 w-full text-title" onClick={() => (s.active ? go('workout') : begin(focus, plan.gym))}>
+      <Button
+        className="mt-4 min-h-15 w-full text-title short:mt-3 short:min-h-13"
+        onClick={() => (s.active ? go('workout') : begin(focus, plan.gym))}
+      >
         <Play size={20} fill="currentColor" aria-hidden />
         {s.active ? 'Resume' : 'Start'}
       </Button>

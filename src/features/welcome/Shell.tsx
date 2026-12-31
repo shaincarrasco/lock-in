@@ -35,7 +35,7 @@ export function Shell({
         e.preventDefault()
         if (ready && !busy) onNext?.()
       }}
-      className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+20px)]"
+      className="mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-[calc(env(safe-area-inset-top)+20px)]"
     >
       <div className="flex h-11 items-center justify-between">
         {onBack ? (
@@ -51,17 +51,15 @@ export function Shell({
           </Button>
         )}
       </div>
-      <h1 className="wide mt-8 text-large font-extrabold text-balance short:mt-4">{title}</h1>
+      <h1 className="wide mt-6 text-large font-extrabold text-balance short:mt-3">{title}</h1>
       {text && <p className="mt-2.5 max-w-[36ch] text-ink-2">{text}</p>}
-      <div className="mt-auto pt-8">{children}</div>
+      <div className={cn('mt-auto pt-8', !next && 'pb-[calc(env(safe-area-inset-bottom)+20px)]')}>{children}</div>
       {next && (
-        <Button
-          type="submit"
-          disabled={!ready || busy}
-          className={cn('mt-8 min-h-15 w-full text-title disabled:bg-sunken disabled:text-ink-2')}
-        >
-          {busy ? 'One moment' : next}
-        </Button>
+        <div className="sticky bottom-0 -mx-5 mt-6 bg-bg px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+20px)]">
+          <Button type="submit" disabled={!ready || busy} className="min-h-15 w-full text-title disabled:bg-sunken disabled:text-ink-2">
+            {busy ? 'One moment' : next}
+          </Button>
+        </div>
       )}
     </form>
   )

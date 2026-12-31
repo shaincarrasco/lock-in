@@ -2,7 +2,7 @@
 
 Workouts, food, study, calendar and your day, on your phone. Most things take one tap.
 
-**Two ways to use it.** Simple shows one thing at a time and nothing else. Everything puts the whole day on one scroll. Switch at the top of Today.
+**Two ways to use it.** Simple shows one thing at a time, and you can pick any other. Everything puts the whole day on one scroll. Switch at the top of Today.
 
 **Gym.** Pick where you are and the workout changes to what that gym has, for the same muscles. The weight is already set. Type how many reps you did and it saves. A body shows what you are working.
 

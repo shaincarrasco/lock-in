@@ -75,7 +75,16 @@ export function DayRing({
           ).map(([m, name]) => {
             const [x, y] = at(m, m === 720 ? 114 : 106).split(' ')
             return (
-              <text key={m} x={x} y={Number(y) + 4} textAnchor="middle" fontSize={11} fontWeight={600} fill="var(--ink-2)">
+              <text
+                key={m}
+                className="short:hidden"
+                x={x}
+                y={Number(y) + 4}
+                textAnchor="middle"
+                fontSize={11}
+                fontWeight={600}
+                fill="var(--ink-2)"
+              >
                 {name}
               </text>
             )

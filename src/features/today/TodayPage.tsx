@@ -26,7 +26,6 @@ export function TodayPage() {
   return (
     <Page
       title={relativeDay(day, today)}
-      home
       action={
         picked ? (
           <Button look="soft" aria-label="Back to today" onClick={() => pick(today)}>
@@ -44,7 +43,7 @@ export function TodayPage() {
                 }}
                 options={[
                   { value: 'simple', label: 'Simple' },
-                  { value: 'full', label: 'All' },
+                  { value: 'full', label: 'Full' },
                 ]}
               />
             </div>
@@ -58,8 +57,20 @@ export function TodayPage() {
       <Line day={day} today={today} />
       <WeekStrip day={day} today={today} onPick={pick} />
       {mode === 'simple' ? <Simple key={day} day={day} today={today} /> : <Full key={day} day={day} today={today} onPick={pick} />}
+      {mode === 'simple' && (
+        <Button
+          look="soft"
+          className="mt-8 min-h-13 w-full"
+          onClick={() => {
+            setState(() => ({ mode: 'full' }))
+            window.scrollTo({ top: 0 })
+          }}
+        >
+          Show everything
+        </Button>
+      )}
       {!account && (
-        <Button look="soft" className="mt-8 min-h-13 w-full" onClick={() => go('account')}>
+        <Button look="plain" className="mt-3 min-h-13 w-full" onClick={() => go('account')}>
           Sign up or log in
         </Button>
       )}

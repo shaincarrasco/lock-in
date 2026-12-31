@@ -2,246 +2,79 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { hasAccount } from '../../lib/account.ts'
 import { today } from '../../lib/dates.ts'
-import type { Profile, State } from '../../lib/schema.ts'
-import { getState, setState, updateDay } from '../../lib/store.ts'
-import { ACTIVITY, feet, GOAL, lastWeight, split, targets } from '../../lib/targets.ts'
-import { Dial } from '../../ui/Dial.tsx'
-import { Field, Note } from '../../ui/kit.tsx'
+import { getState, setState, updateDay, useStore } from '../../lib/store.ts'
+import { split, targets, whole } from '../../lib/targets.ts'
 import { Cover } from './Cover.tsx'
+import { Hub } from './Hub.tsx'
 import { LogIn, RecoveryCode, SignUp } from './account.tsx'
-import { Choices, Shell } from './Shell.tsx'
+import { Question, type Ask, type Draft } from './Question.tsx'
 
-const ORDER = ['name', 'account', 'body', 'age', 'height', 'weight', 'activity', 'goal', 'target'] as const
-type Step = (typeof ORDER)[number] | 'cover' | 'login' | 'code'
+type Step = 'cover' | 'account' | 'login' | 'code' | 'hub' | Ask
 
-const BODY = [
-  { value: 'male', label: 'Male' },
-  { value: 'female', label: 'Female' },
-] as const
-const year = () => Number(today().slice(0, 4))
-const everyFoot = (v: number) => `${v / 12} ft`
-
-type Draft = Omit<Profile, 'activity' | 'goal'> & {
-  body: State['body'] | null
-  weight: number
-  activity: Profile['activity'] | null
-  goal: Profile['goal'] | null
-}
-function firstDraft(): Draft {
-  const s = getState()
-  const p = s.profile
-  return {
-    name: p?.name ?? '',
-    born: p?.born ?? year() - 20,
-    height: p?.height ?? 68,
-    activity: p?.activity ?? null,
-    goal: p?.goal ?? null,
-    body: p ? s.body : null,
-    weight: lastWeight(s.days) ?? 160,
-  }
-}
-
-/** Everything the app needs to know, one question at a time. Skipping leaves the defaults. */
+/** Cover, account, then one list of questions. Each answer is optional, in any order, and saved as it is given. */
 export function Welcome() {
   // Signed up, then closed the app halfway: carry on from the questions.
-  const [step, setStep] = useState<Step>(() => (hasAccount() ? 'name' : 'cover'))
-  const [joining, setJoining] = useState(false)
+  const [step, setStep] = useState<Step>(() => (hasAccount() ? 'hub' : 'cover'))
   const [way, setWay] = useState(1)
-  const [d, setD] = useState(firstDraft)
   const [code, setCode] = useState('')
   /** Came back with a recovery code, so there is nothing left to ask. */
-  const [returning, setBack] = useState(false)
+  const [returning, setReturning] = useState(false)
   const [typed, setTyped] = useState('')
+  const [body, setBody] = useState<Draft['body']>(null)
+  const [weight, setWeight] = useState(() => getState().days[today()]?.weight ?? null)
   const [kcal, setKcal] = useState<number | null>(null)
+  const saved = useStore((s) => s.profile)
+  const d: Draft = { name: '', born: null, height: null, activity: null, goal: null, ...saved, body, weight }
 
   const to = (next: Step, dir = 1) => {
     setWay(dir)
     setStep(next)
     window.scrollTo(0, 0)
   }
-  const steps = ORDER.filter((x) => x !== 'account' || joining)
-  const at = steps.indexOf(step as (typeof ORDER)[number])
-  const next = () => to(steps[at + 1]!)
-  // An account that was just made cannot be stepped back into.
-  const back = () => to(steps[at - 1] ?? 'cover', -1)
-  const set = (change: Partial<Draft>) => {
-    setD((x) => ({ ...x, ...change }))
-    setKcal(null)
-  }
-  const pick = (change: Partial<Draft>) => {
-    set(change)
-    next()
-  }
-  const finish = () => setState(() => ({ welcomed: true }))
+  const full = whole(d)
+  const plan = full && body && weight ? targets(full, body, weight) : null
+  const mine = plan && kcal !== null ? { ...plan, ...split(kcal, plan.protein) } : plan
 
-  const profile: Profile = {
-    name: d.name.trim(),
-    born: d.born,
-    height: d.height,
-    activity: d.activity ?? 'active',
-    goal: d.goal ?? 'keep',
+  const answer = (change: Partial<Draft> & { kcal?: number }) => {
+    const { body: b, weight: w, kcal: k, ...rest } = change
+    setKcal(k ?? null)
+    if (b) {
+      setBody(b)
+      setState(() => ({ body: b }))
+    }
+    if (w) {
+      setWeight(w)
+      updateDay(today(), (x) => ({ ...x, weight: w }))
+    }
+    if (Object.keys(rest).length) {
+      const { body: _b, weight: _w, ...now } = d
+      setState(() => ({ profile: { ...now, ...rest } }))
+    }
+    to('hub', -1)
   }
-  const plan = targets(profile, d.body ?? 'male', d.weight)
-  const mine = kcal === null ? plan : { ...plan, ...split(kcal, plan.protein) }
-  const keep = () => {
-    const { protein, carbs, fat } = mine
-    setState((s) => ({ profile, body: d.body ?? s.body, goals: { ...s.goals, kcal: mine.kcal, protein, carbs, fat } }))
-    updateDay(today(), (x) => ({ ...x, weight: d.weight }))
-    finish()
+  const finish = () => {
+    if (mine) {
+      const { protein, carbs, fat } = mine
+      setState((s) => ({ goals: { ...s.goals, kcal: mine.kcal, protein, carbs, fat } }))
+    }
+    setState(() => ({ welcomed: true }))
+  }
+  const showCode = (c: string, back: boolean) => {
+    setReturning(back)
+    setCode(c)
+    to('code')
   }
 
   const screen = () => {
     switch (step) {
       case 'cover':
-        return (
-          <Cover
-            onJoin={() => {
-              setJoining(true)
-              to('name')
-            }}
-            onLogin={() => to('login')}
-            onSkip={() => {
-              setJoining(false)
-              to('name')
-            }}
-          />
-        )
-      case 'name':
-        return (
-          <Shell
-            title="What should we call you?"
-            ready={!!d.name.trim()}
-            onNext={next}
-            {...(!hasAccount() && { onBack: back })}
-            onSkip={finish}
-          >
-            <Field
-              label="First name"
-              autoComplete="given-name"
-              maxLength={40}
-              value={d.name}
-              onChange={(e) => set({ name: e.target.value })}
-              className="h-14 text-title"
-            />
-          </Shell>
-        )
-      case 'body':
-        return (
-          <Shell title="Which body is yours?" text="It changes how many calories you burn." next={null} onBack={back} onSkip={finish}>
-            <Choices label="Body" options={BODY} value={d.body} onPick={(body) => pick({ body })} />
-          </Shell>
-        )
-      case 'age':
-        return (
-          <Shell title="How old are you?" onNext={next} onBack={back} onSkip={finish}>
-            <Dial
-              big
-              label="Age"
-              unit="years"
-              min={13}
-              max={100}
-              step={1}
-              major={5}
-              value={year() - d.born}
-              start={20}
-              onSet={(n) => set({ born: year() - n })}
-            />
-          </Shell>
-        )
-      case 'height':
-        return (
-          <Shell title="How tall are you?" onNext={next} onBack={back} onSkip={finish}>
-            <Dial
-              big
-              label="Height"
-              unit=""
-              min={48}
-              max={90}
-              step={1}
-              major={12}
-              say={feet}
-              mark={everyFoot}
-              value={d.height}
-              start={68}
-              onSet={(height) => set({ height })}
-            />
-          </Shell>
-        )
-      case 'weight':
-        return (
-          <Shell title="What do you weigh?" onNext={next} onBack={back} onSkip={finish}>
-            <Dial
-              big
-              label="Weight"
-              unit="lb"
-              min={70}
-              max={450}
-              step={1}
-              major={5}
-              value={d.weight}
-              start={160}
-              onSet={(weight) => set({ weight })}
-            />
-          </Shell>
-        )
-      case 'activity':
-        return (
-          <Shell title="How active are you?" next={null} onBack={back} onSkip={finish}>
-            <Choices label="How active" options={ACTIVITY} value={d.activity} onPick={(activity) => pick({ activity })} />
-          </Shell>
-        )
-      case 'goal':
-        return (
-          <Shell title="What do you want?" next={null} onBack={back} onSkip={finish}>
-            <Choices label="Goal" options={GOAL} value={d.goal} onPick={(goal) => pick({ goal })} />
-          </Shell>
-        )
-      case 'target':
-        return (
-          <Shell
-            title={`${profile.name || 'Here'}, this is your day.`}
-            text="An estimate to start from. Slide it if you know better."
-            next="Looks good"
-            onNext={keep}
-            onBack={back}
-          >
-            <Dial
-              big
-              label="Calories a day"
-              unit="calories"
-              min={1000}
-              max={6000}
-              step={50}
-              major={500}
-              value={mine.kcal}
-              start={plan.kcal}
-              onSet={setKcal}
-            />
-            <dl className="mt-7 grid grid-cols-3 text-center">
-              {(['protein', 'carbs', 'fat'] as const).map((m) => (
-                <div key={m} className="flex flex-col-reverse">
-                  <dt className="text-sub text-ink-2">{m[0]!.toUpperCase() + m.slice(1)}</dt>
-                  <dd className="text-head font-bold">{mine[m]} g</dd>
-                </div>
-              ))}
-            </dl>
-            {plan.note && (
-              <div className="mt-5">
-                <Note>{plan.note}</Note>
-              </div>
-            )}
-          </Shell>
-        )
+        return <Cover onJoin={() => to('account')} onLogin={() => to('login')} onSkip={() => to('hub')} />
       case 'account':
         return (
           <SignUp
-            onBack={back}
-            onSkip={() => to('body')}
-            onDone={(c) => {
-              setJoining(false)
-              setCode(c)
-              to('code')
-            }}
+            onBack={() => to('cover', -1)}
+            onSkip={() => to('hub')}
+            onDone={(c) => showCode(c, false)}
             onLogin={(phone) => {
               setTyped(phone)
               to('login')
@@ -249,32 +82,25 @@ export function Welcome() {
           />
         )
       case 'login':
-        return (
-          <LogIn
-            start={typed}
-            onBack={() => to('cover', -1)}
-            onDone={finish}
-            onCode={(c) => {
-              setBack(true)
-              setCode(c)
-              to('code')
-            }}
-          />
-        )
+        return <LogIn start={typed} onBack={() => to('cover', -1)} onDone={finish} onCode={(c) => showCode(c, true)} />
       case 'code':
-        return <RecoveryCode code={code} onDone={returning ? finish : () => to('body')} />
+        return <RecoveryCode code={code} onDone={returning ? finish : () => to('hub')} />
+      case 'hub':
+        return <Hub d={d} plan={mine} onPick={(q) => to(q)} onDone={finish} {...(!hasAccount() && { onBack: () => to('cover', -1) })} />
+      default:
+        return <Question ask={step} d={d} plan={mine} onAnswer={answer} onBack={() => to('hub', -1)} />
     }
   }
 
   return (
     <main className="overflow-x-clip">
-      <AnimatePresence mode="wait" initial={false} custom={way}>
+      <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={step}
           initial={{ opacity: 0, x: way * 24 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+          transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
         >
           {screen()}
         </motion.div>

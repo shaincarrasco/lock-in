@@ -2,12 +2,11 @@ import { toast } from 'sonner'
 import { today } from '../../lib/dates.ts'
 import type { Profile, State } from '../../lib/schema.ts'
 import { setState, updateDay, useStore } from '../../lib/store.ts'
-import { ACTIVITY, ageOf, feet, GOAL, lastWeight, targets } from '../../lib/targets.ts'
+import { ACTIVITY, ageFrom, feet, GOAL, lastWeight, targets, thisYear, whole } from '../../lib/targets.ts'
 import { Button, Field, Note, Page, Select } from '../../ui/kit.tsx'
 
-const year = () => Number(today().slice(0, 4))
 const HEIGHTS = Array.from({ length: 43 }, (_, i) => 48 + i)
-const start = (): Profile => ({ name: '', born: year() - 20, height: 68, activity: 'active', goal: 'keep' })
+const start = (): Profile => ({ name: '', born: null, height: null, activity: null, goal: null })
 
 /** Every stat from the walk-through on one page. Each one saves as you change it. */
 export function YouPage() {
@@ -20,7 +19,8 @@ export function YouPage() {
     if (n >= min && n <= max) use(n)
     else e.target.value = e.target.defaultValue
   }
-  const plan = weight ? targets(p, s.body, weight) : null
+  const full = whole(p)
+  const plan = weight && full ? targets(full, s.body, weight) : null
   const same = plan && (['kcal', 'protein', 'carbs', 'fat'] as const).every((k) => s.goals[k] === plan[k])
   const apply = () => {
     if (!plan) return
@@ -49,7 +49,8 @@ export function YouPage() {
             defaultValue={weight}
             onBlur={number(50, 1000, (n) => n !== weight && updateDay(today(), (d) => ({ ...d, weight: n })))}
           />
-          <Select label="Height" value={Math.round(p.height)} onChange={(e) => save({ height: Number(e.target.value) })}>
+          <Select label="Height" value={p.height ? Math.round(p.height) : ''} onChange={(e) => save({ height: Number(e.target.value) })}>
+            {!p.height && <option value="">Add</option>}
             {HEIGHTS.map((h) => (
               <option key={h} value={h}>
                 {feet(h)}
@@ -61,22 +62,24 @@ export function YouPage() {
             label="Age"
             type="number"
             inputMode="numeric"
-            defaultValue={ageOf(p)}
-            onBlur={number(13, 110, (n) => save({ born: year() - Math.round(n) }))}
+            defaultValue={p.born ? ageFrom(p.born) : ''}
+            onBlur={number(13, 110, (n) => save({ born: thisYear() - Math.round(n) }))}
           />
           <Select label="Body" value={s.body} onChange={(e) => setState(() => ({ body: e.target.value as State['body'] }))}>
             <option value="male">Male</option>
             <option value="female">Female</option>
           </Select>
         </div>
-        <Select label="How active" value={p.activity} onChange={(e) => save({ activity: e.target.value as Profile['activity'] })}>
+        <Select label="How active" value={p.activity ?? ''} onChange={(e) => save({ activity: e.target.value as Profile['activity'] })}>
+          {!p.activity && <option value="">Add</option>}
           {ACTIVITY.map((a) => (
             <option key={a.value} value={a.value}>
               {a.label}
             </option>
           ))}
         </Select>
-        <Select label="Goal" value={p.goal} onChange={(e) => save({ goal: e.target.value as Profile['goal'] })}>
+        <Select label="Goal" value={p.goal ?? ''} onChange={(e) => save({ goal: e.target.value as Profile['goal'] })}>
+          {!p.goal && <option value="">Add</option>}
           {GOAL.map((g) => (
             <option key={g.value} value={g.value}>
               {g.label}
@@ -91,7 +94,7 @@ export function YouPage() {
         </p>
         <p className="mt-2 text-ink-2">
           {!plan
-            ? 'Your goal now. Add your weight to work out a new one.'
+            ? 'Your goal now. Fill in the rest above to work out your own.'
             : same
               ? 'Your goal each day, worked out from the numbers above.'
               : `Worked out from the numbers above. Your goal now is ${s.goals.kcal.toLocaleString()}.`}

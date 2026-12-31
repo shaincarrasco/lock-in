@@ -89,14 +89,14 @@ export const NagSchema = z.object({
   off: z.array(text(20)),
 })
 
-/** Who this is. Weight is not here: it lives in the day it was measured. */
+/** Who this is. null is a question nobody answered yet, never a guess. Weight is not here: it lives in the day it was measured. */
 export const ProfileSchema = z.object({
   name: text(40),
-  born: z.number().int().min(1900).max(2100),
+  born: z.number().int().min(1900).max(2100).nullable(),
   /** Inches. */
-  height: z.number().min(36).max(96),
-  activity: z.enum(['sitting', 'light', 'active', 'very']),
-  goal: z.enum(['lose', 'keep', 'gain']),
+  height: z.number().min(36).max(96).nullable(),
+  activity: z.enum(['sitting', 'light', 'active', 'very']).nullable(),
+  goal: z.enum(['lose', 'keep', 'gain']).nullable(),
 })
 
 export const StateSchema = z.object({

@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { merge, sameAs, seen } from '../../src/lib/merge.ts'
 import { cleanPhone, showPhone } from '../../src/lib/phone.ts'
 import { emptyState, readState, type Profile, type State } from '../../src/lib/schema.ts'
-import { feet, targets } from '../../src/lib/targets.ts'
+import { feet, targets, whole } from '../../src/lib/targets.ts'
 import { pack, read } from '../../src/lib/transfer.ts'
 
 const born = new Date().getFullYear() - 20
-const sam: Profile = { name: 'Sam', born, height: 70, activity: 'active', goal: 'keep' }
+const sam = { name: 'Sam', born, height: 70, activity: 'active', goal: 'keep' } as const satisfies Profile
 const food = (id: string, at = 1) => ({ id, date: '2026-05-13', at, name: id, portion: '1', amounts: [1], source: 'usda' as const })
 
 describe('targets', () => {
@@ -30,6 +30,12 @@ describe('targets', () => {
     const small = { ...sam, height: 60, born: born - 45, activity: 'sitting' as const, goal: 'lose' as const }
     const t = targets(small, 'female', 130)
     expect(t.kcal).toBeGreaterThanOrEqual(1200)
+  })
+  it('works nothing out until every question is answered', () => {
+    expect(whole(null)).toBeNull()
+    expect(whole({ ...sam, height: null })).toBeNull()
+    expect(whole(sam)).toEqual(sam)
+    expect(readState({ version: 1, profile: { ...sam, goal: null } })).toMatchObject({ damaged: false, state: { profile: { goal: null } } })
   })
   it('writes heights the way people say them', () => expect([feet(71), feet(72), feet(60)]).toEqual(['5′11″', '6′0″', '5′0″']))
 })

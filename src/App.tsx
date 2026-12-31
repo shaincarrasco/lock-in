@@ -42,7 +42,6 @@ export function App() {
   const route = useRoute()
   const day = useToday()
   const theme = useStore((s) => s.theme)
-  const simple = useStore((s) => s.mode === 'simple')
   const due = useStore((s) => dueSoon(s.tasks, day))
   const welcomed = useStore((s) => s.welcomed)
   const failed = useSaveFailed()
@@ -104,7 +103,7 @@ export function App() {
           >
             <Current />
           </motion.main>
-          {!simple && !ASIDE.has(section) && (
+          {!ASIDE.has(section) && (
             <Dock
               current={section}
               onPick={(id) => (id === section ? window.scrollTo({ top: 0, behavior: 'smooth' }) : go(id))}

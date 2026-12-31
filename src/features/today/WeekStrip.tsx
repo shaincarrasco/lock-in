@@ -27,7 +27,7 @@ export function WeekStrip({ day, today, onPick }: { day: Day; today: Day; onPick
       ref={box}
       role="group"
       aria-label="Days. Swipe for earlier weeks"
-      className="no-bar -mx-5 mb-6 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+      className="no-bar -mx-5 mb-5 flex short:mb-3 snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
     >
       {weeks.map((w) => (
         <div key={w[0]} className="grid w-full shrink-0 snap-center grid-cols-7 px-3">

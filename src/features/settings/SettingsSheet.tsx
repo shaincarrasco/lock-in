@@ -6,6 +6,7 @@ import { shortDate, toDay, today, WEEKDAYS } from '../../lib/dates.ts'
 import { getKey } from '../../lib/foodphoto.ts'
 import { eraseAll, useAccount, why } from '../../lib/account.ts'
 import { showPhone } from '../../lib/phone.ts'
+import { whole } from '../../lib/targets.ts'
 import type { State } from '../../lib/schema.ts'
 import { getState, newId, setState, useStore } from '../../lib/store.ts'
 import { pack } from '../../lib/transfer.ts'
@@ -73,7 +74,12 @@ function Body({ onClose }: { onClose: () => void }) {
     <>
       <Sheet open onClose={onClose} title="Settings">
         <List className="mt-1">
-          <Row title={s.profile?.name || 'You'} detail="Height, weight, goal" chevron onClick={() => go('you')} />
+          <Row
+            title={s.profile?.name || 'You'}
+            detail={whole(s.profile) ? 'Height, weight, goal' : 'Add your height, weight and goal'}
+            chevron
+            onClick={() => go('you')}
+          />
           <Row
             title={account ? showPhone(account.phone) : 'Make an account'}
             detail={account ? SYNC[account.out ? 'out' : account.sync] : 'Open your log on any phone or computer'}
@@ -172,7 +178,7 @@ function Body({ onClose }: { onClose: () => void }) {
           onChange={(mode) => setState(() => ({ mode }))}
           options={[
             { value: 'simple', label: 'Simple' },
-            { value: 'full', label: 'All' },
+            { value: 'full', label: 'Full' },
           ]}
         />
         <div className="h-2" />
