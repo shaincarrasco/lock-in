@@ -36,7 +36,7 @@ function Body({ onClose, initial }: { onClose: () => void; initial: string }) {
       open
       onClose={onClose}
       title="Import"
-      hint="A schedule, a calendar file (.ics) or a Lock In backup. It is read on this phone and never uploaded."
+      hint="A schedule, a calendar file (.ics) or a Lock backup. It is read on this phone and never uploaded."
     >
       {found ? (
         <div className="flex flex-col gap-3">

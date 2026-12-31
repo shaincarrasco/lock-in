@@ -1,4 +1,4 @@
--- Accounts for Lock In. No name or phone number is stored readable: the number is a keyed hash,
+-- Accounts for Lock. No name or phone number is stored readable: the number is a keyed hash,
 -- the PIN and recovery code are slow keyed hashes, and the log is encrypted before it gets here.
 create table if not exists account (
   id uuid primary key default gen_random_uuid(),

@@ -64,7 +64,7 @@ export function Reminders() {
           trail={<Switch checked={nag.on} onChange={(v) => void (!busy && toggle(v))} label="Nag me until I log it" />}
         />
       </List>
-      {!canPush() && <Note>Open Lock In from its Home Screen icon to turn these on. Safari tabs cannot get them.</Note>}
+      {!canPush() && <Note>Open Lock from its Home Screen icon to turn these on. Safari tabs cannot get them.</Note>}
       {(error || (nag.on && status.state === 'failed')) && <Note tone="bad">{error || status.why}</Note>}
       {nag.on && (
         <>
@@ -100,8 +100,8 @@ export function Reminders() {
             })}
           </List>
           <p className="text-sub text-ink-2">
-            Quiet during classes and workouts. A phone on silent stays silent, so check that Lock In has sounds on in your phone settings
-            and is allowed in your Focus. The sender keeps only times and locked messages it cannot read.
+            Quiet during classes and workouts. A phone on silent stays silent, so check that Lock has sounds on in your phone settings and
+            is allowed in your Focus. The sender keeps only times and locked messages it cannot read.
           </p>
         </>
       )}

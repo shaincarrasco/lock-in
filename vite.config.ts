@@ -12,18 +12,18 @@ export default defineConfig({
       // src/lib/update.ts registers it and decides when to switch.
       injectRegister: false,
       registerType: 'prompt',
-      includeAssets: ['icon.svg', 'icon-180.png'],
+      includeAssets: ['lock.svg', 'lock-180.png'],
       manifest: {
-        name: 'Lock In',
-        short_name: 'Lock In',
+        name: 'Lock',
+        short_name: 'Lock',
         description: 'Workouts, food, study and your day, tracked in a tap.',
         display: 'standalone',
-        background_color: '#0f1316',
-        theme_color: '#0f1316',
+        background_color: '#090c0f',
+        theme_color: '#090c0f',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'lock-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'lock-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'lock-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       // The gym is in a basement: everything, food table included, works offline.

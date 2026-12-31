@@ -1,5 +1,6 @@
 import { Settings2 } from 'lucide-react'
 import { useState } from 'react'
+import { useAccount } from '../../lib/account.ts'
 import { nextEvent } from '../../lib/calendar.ts'
 import { clock, longDate, relativeDay, type Day } from '../../lib/dates.ts'
 import { setState, useStore } from '../../lib/store.ts'
@@ -16,6 +17,7 @@ export function TodayPage() {
   const [picked, setPicked] = useState<Day | null>(null)
   const [settings, setSettings] = useState(false)
   const mode = useStore((s) => s.mode)
+  const account = useAccount()
   const day = picked ?? today
   const pick = (d: Day) => {
     setPicked(d === today ? null : d)
@@ -31,29 +33,36 @@ export function TodayPage() {
             Today
           </Button>
         ) : (
-          <IconButton label="Settings" onClick={() => setSettings(true)}>
-            <Settings2 size={21} />
-          </IconButton>
+          <div className="flex items-center gap-2">
+            <div className="w-36">
+              <Segmented
+                label="Mode"
+                value={mode}
+                onChange={(m) => {
+                  setState(() => ({ mode: m }))
+                  window.scrollTo({ top: 0 })
+                }}
+                options={[
+                  { value: 'simple', label: 'Simple' },
+                  { value: 'full', label: 'All' },
+                ]}
+              />
+            </div>
+            <IconButton label="Settings" onClick={() => setSettings(true)}>
+              <Settings2 size={21} />
+            </IconButton>
+          </div>
         )
       }
     >
       <Line day={day} today={today} />
       <WeekStrip day={day} today={today} onPick={pick} />
       {mode === 'simple' ? <Simple key={day} day={day} today={today} /> : <Full key={day} day={day} today={today} onPick={pick} />}
-      <div className="mx-auto mt-10 max-w-64">
-        <Segmented
-          label="Mode"
-          value={mode}
-          onChange={(m) => {
-            setState(() => ({ mode: m }))
-            window.scrollTo({ top: 0 })
-          }}
-          options={[
-            { value: 'simple', label: 'Simple' },
-            { value: 'full', label: 'Everything' },
-          ]}
-        />
-      </div>
+      {!account && (
+        <Button look="soft" className="mt-8 min-h-13 w-full" onClick={() => go('account')}>
+          Sign up or log in
+        </Button>
+      )}
       <SettingsSheet open={settings} onClose={() => setSettings(false)} />
     </Page>
   )

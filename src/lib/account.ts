@@ -25,6 +25,7 @@ function read(): Account | null {
     return null
   }
 }
+export const hasAccount = (): boolean => read() !== null
 let sync: Sync = 'saved'
 let view: View = null
 const listeners = new Set<() => void>()

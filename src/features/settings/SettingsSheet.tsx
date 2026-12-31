@@ -172,7 +172,7 @@ function Body({ onClose }: { onClose: () => void }) {
           onChange={(mode) => setState(() => ({ mode }))}
           options={[
             { value: 'simple', label: 'Simple' },
-            { value: 'full', label: 'Everything' },
+            { value: 'full', label: 'All' },
           ]}
         />
         <div className="h-2" />

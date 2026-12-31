@@ -28,9 +28,9 @@ self.addEventListener('push', (event) => {
   const count = Number(n.app_badge) || 0
   event.waitUntil(
     Promise.all([
-      self.registration.showNotification(n.title || 'Lock In', {
+      self.registration.showNotification(n.title || 'Lock', {
         body: n.body || 'Something is waiting to be logged.',
-        icon: 'icon-192.png',
+        icon: 'lock-192.png',
       }),
       count && self.navigator.setAppBadge ? self.navigator.setAppBadge(count).catch(() => {}) : null,
     ]),

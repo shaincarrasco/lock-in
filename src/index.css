@@ -5,9 +5,9 @@
 /* Slate is the app. Chalk is the option. */
 :root {
   color-scheme: dark;
-  --bg: #0f1316;
-  --surface: #1a2025;
-  --sunken: #29323a;
+  --bg: #090c0f;
+  --surface: #12171c;
+  --sunken: #212a31;
   --line: rgb(241 239 232 / 0.11);
   --ink: #f4f2eb;
   --ink-2: #b4bcc2;
@@ -21,7 +21,7 @@
   --on-tape: #1b2126;
   --good: #72c693;
   --bad: #f28d83;
-  --muscle: #3a444c;
+  --muscle: #333d45;
   --muscle-also: #35577f;
   --thumb: #46515a;
   --shadow: 0 10px 32px rgb(0 0 0 / 0.5);

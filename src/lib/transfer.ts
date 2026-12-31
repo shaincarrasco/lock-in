@@ -68,13 +68,13 @@ export async function read(input: string): Promise<Incoming> {
   try {
     data = text.startsWith(PREFIX) ? await unpack(text) : JSON.parse(text)
   } catch {
-    throw new ImportError('That code is cut off or is not from Lock In. Copy the whole thing and try again.')
+    throw new ImportError('That code is cut off or is not from Lock. Copy the whole thing and try again.')
   }
   // An older backup is missing whatever was added since, so it is filled in rather than refused.
   if (typeof data === 'object' && data !== null && 'version' in data && 'sessions' in data && 'days' in data)
     return { kind: 'backup', state: readState(data).state }
   const s = ScheduleSchema.safeParse(data)
-  if (!s.success) throw new ImportError('That file does not look like a schedule or a Lock In backup.')
+  if (!s.success) throw new ImportError('That file does not look like a schedule or a Lock backup.')
   return { kind: 'schedule', ...fromSchedule(s.data) }
 }
 

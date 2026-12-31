@@ -82,8 +82,8 @@ function Manage({ phone, status, onCode }: { phone: string; status: string; onCo
             : 'Log out'}
       </Button>
       <p className="mt-6 text-sub text-ink-2">
-        Your log is stored locked, and your number and PIN are scrambled. Whoever runs Lock In holds the key, so do not keep anything in it
-        you would not want them to see. To delete the account, use Erase everything in Settings.
+        Your log is stored locked, and your number and PIN are scrambled. Whoever runs Lock holds the key, so do not keep anything in it you
+        would not want them to see. To delete the account, use Erase everything in Settings.
       </p>
       {pin !== null && (
         <Sheet open onClose={() => setPin(null)} title="Pick a new PIN">

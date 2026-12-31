@@ -116,7 +116,7 @@ test('study: the timer logs time to the class', async ({ page }) => {
 
 test('today: one line logs water, sleep and anything else', async ({ page }) => {
   await open(page, { seeded: false })
-  await page.getByRole('radio', { name: 'Everything' }).click()
+  await page.getByRole('radio', { name: 'All' }).click()
   for (const line of ['water 16', 'slept 7.5', 'read 30m']) {
     await page.getByLabel('Log anything').fill(line)
     await page.keyboard.press('Enter')
@@ -175,6 +175,7 @@ test('a setup link fills the calendar and leaves the address clean', async ({ pa
   await page.clock.install({ time: NOW })
   await page.goto(`#setup=${code}`)
   await page.getByRole('button', { name: 'Add them' }).click()
+  await page.getByRole('button', { name: 'Use it without an account' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('button', { name: /Chemistry/ })).toBeVisible()
   expect(page.url()).not.toContain('setup')
@@ -183,7 +184,8 @@ test('a setup link fills the calendar and leaves the address clean', async ({ pa
 test('opens dark, even on a phone set to light', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('')
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 19, 22)')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(9, 12, 15)')
+  await page.getByRole('button', { name: 'Use it without an account' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('radio', { name: 'Light', exact: true }).click()
@@ -240,6 +242,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await page.reload()
   await context.setOffline(true)
   await page.reload()
+  await page.getByRole('button', { name: 'Use it without an account' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })

@@ -117,9 +117,9 @@ async function send(test = false): Promise<void> {
 /** Must run straight from a tap, or iPhone will not ask for permission. */
 export async function turnOn(): Promise<string | null> {
   const sender = getSender()
-  if (!sender || !canPush()) return 'Open Lock In from its Home Screen icon to turn these on.'
+  if (!sender || !canPush()) return 'Open Lock from its Home Screen icon to turn these on.'
   if ((await Notification.requestPermission()) !== 'granted')
-    return 'Notifications are blocked. Allow them for Lock In in your phone settings, then try again.'
+    return 'Notifications are blocked. Allow them for Lock in your phone settings, then try again.'
   try {
     const { pushManager } = await navigator.serviceWorker.ready
     await (await pushManager.getSubscription())?.unsubscribe()

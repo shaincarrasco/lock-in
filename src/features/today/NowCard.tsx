@@ -2,12 +2,15 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Play } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { FOCUS_INFO, FOCUS_MUSCLES } from '../../data/plan.ts'
+import { eventsOn } from '../../lib/calendar.ts'
 import { type Day } from '../../lib/dates.ts'
 import { queue, type Step } from '../../lib/now.ts'
 import type { State } from '../../lib/schema.ts'
 import { updateDay } from '../../lib/store.ts'
 import { planFor } from '../../lib/training.ts'
 import { bestSide, BodyMap } from '../../ui/BodyMap.tsx'
+import { DayRing } from '../../ui/DayRing.tsx'
+import { LockMark } from '../../ui/LockMark.tsx'
 import { go, useNow } from '../../ui/hooks.ts'
 import { Button, List } from '../../ui/kit.tsx'
 import { addSaved } from '../food/actions.ts'
@@ -40,14 +43,14 @@ export function NowCard({ day, state }: { day: Day; state: State }) {
           transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
           className="flex flex-1 flex-col"
         >
-          <Card step={step} day={day} state={state} />
+          <Card step={step} day={day} state={state} waiting={waiting} min={now.getHours() * 60 + now.getMinutes()} />
           {step !== 'clear' && !(step === 'workout' && state.active) && (
             <Button look="plain" className="w-full text-ink-2" onClick={() => setLater((l) => [...l, step])}>
               Later
             </Button>
           )}
           {step === 'clear' && waiting > 0 && (
-            <Button look="soft" className="mt-6 self-start" onClick={() => setLater([])}>
+            <Button look="soft" className="mt-6 self-center" onClick={() => setLater([])}>
               {waiting === 1 ? '1 thing' : `${waiting} things`} you left for later
             </Button>
           )}
@@ -67,8 +70,8 @@ function Ask({ title, text, children }: { title: string; text?: string; children
   )
 }
 
-function Card({ step, day, state: s }: { step: Step | 'clear'; day: Day; state: State }) {
-  if (step === 'workout') return <WorkoutNow day={day} state={s} />
+function Card({ step, day, state: s, waiting, min }: { step: Step | 'clear'; day: Day; state: State; waiting: number; min: number }) {
+  if (step === 'workout') return <WorkoutNow day={day} state={s} min={min} />
   if (step === 'sleep')
     return (
       <Ask title="How long did you sleep?">
@@ -158,31 +161,32 @@ function Card({ step, day, state: s }: { step: Step | 'clear'; day: Day; state: 
     )
   const done = planFor(day, s).done
   return (
-    <div className="my-auto">
-      <h2 className="wide text-[2.75rem] leading-[1.05] font-extrabold">
-        {done ? `${FOCUS_INFO[done.focus].name}, done.` : "You're good."}
-      </h2>
-      <p className="mt-3 text-ink-2">Nothing to do right now.</p>
+    <div className="flex flex-col items-center text-center">
+      <DayRing now={min} events={eventsOn(s.events, day)} className="w-75 short:w-60">
+        <LockMark closed={!waiting} className="h-38 short:h-28" />
+      </DayRing>
+      <h2 className="wide mt-4 text-[2.75rem] leading-[1.05] font-extrabold">{waiting ? 'All quiet.' : 'Locked in.'}</h2>
+      <p className="mt-2 text-ink-2">{done ? `${FOCUS_INFO[done.focus].name} is done. ` : ''}Nothing to do right now.</p>
     </div>
   )
 }
 
 const MUSCLES = { push: new Set(FOCUS_MUSCLES.push), pull: new Set(FOCUS_MUSCLES.pull), legs: new Set(FOCUS_MUSCLES.legs) }
 const NONE = new Set<string>()
-function WorkoutNow({ day, state: s }: { day: Day; state: State }) {
+function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: number }) {
   const plan = planFor(day, s)
   const focus = s.active?.focus ?? plan.focus
   if (!focus) return null
   const sets = s.active?.entries.reduce((t, e) => t + e.done.length, 0)
   return (
     <>
-      <div className="flex min-h-0 flex-1 items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="wide text-[3.5rem] leading-none font-extrabold">{FOCUS_INFO[focus].name}</h2>
-          <p className="mt-3 text-ink-2">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
-        </div>
-        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-56 shrink-0 short:h-44" />
-      </div>
+      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-75 short:w-58">
+        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-50 short:h-38" />
+      </DayRing>
+      <h2 className="wide mt-3 text-center text-[3.5rem] leading-none font-extrabold short:mt-1 short:text-[3rem]">
+        {FOCUS_INFO[focus].name}
+      </h2>
+      <p className="mt-2 text-center text-ink-2">{s.active ? `${sets} sets in. Keep going.` : whenWhere(plan)}</p>
       {!s.active && <SoreNote focus={focus} gym={plan.gym} day={day} state={s} />}
       <Button className="mt-5 min-h-15 w-full text-title" onClick={() => (s.active ? go('workout') : begin(focus, plan.gym))}>
         <Play size={20} fill="currentColor" aria-hidden />

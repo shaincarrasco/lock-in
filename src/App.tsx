@@ -56,7 +56,7 @@ export function App() {
     const apply = () => {
       const on = theme === 'dark' || (theme === 'system' && dark.matches)
       document.documentElement.dataset.theme = on ? 'dark' : 'light'
-      document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', on ? '#0f1316' : '#efede6'))
+      document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', on ? '#090c0f' : '#efede6'))
     }
     apply()
     dark.addEventListener('change', apply)
@@ -81,7 +81,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       {/* The iPhone clock is white in the installed app, so it always gets slate behind it. */}
-      <div aria-hidden className="fixed inset-x-0 top-0 z-[55] h-[env(safe-area-inset-top)] bg-[#0f1316]" />
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[55] h-[env(safe-area-inset-top)] bg-[#090c0f]" />
       {failed && (
         <p
           role="alert"

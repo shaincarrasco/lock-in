@@ -1,4 +1,4 @@
-# Lock In
+# Lock
 
 A phone app for one person's workouts, food, study, calendar and day. It is a static page: React, TypeScript, Tailwind. Everything is saved on the device first and works with no signal. An account is optional and keeps a copy online. `sender/` is the server: it passes on reminders it cannot read, and keeps accounts.
 
@@ -28,6 +28,8 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/features/welcome` is the walk-through and every phone, PIN and recovery code screen. `src/lib/targets.ts` works out calories, with sources.
 - `src/lib/account.ts` talks to the server, `src/lib/merge.ts` puts two devices together. A new list in the saved data needs a line in `LISTS` there.
 - `sender/accounts.mjs` is all the account rules. `sender/schema.sql` is the database. Try a change to it on a Neon branch first.
+- `src/lib/update.ts` and `public/worker.js` replace an old version by themselves, never while someone types or trains. Do not go back to asking.
+- `src/ui/DayRing.tsx` is the day as a dial, `src/ui/LockMark.tsx` the logo. `public/lock.svg` is the same mark; make the PNGs from it.
 - `src/lib/store.ts` is the only way to read or change saved data.
 
 ## Never
@@ -41,7 +43,7 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 
 ## Look
 
-Dark first: design and judge every screen on slate, then check chalk. The app opens dark, whatever the phone is set to. Slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. The words to hold it to: calm, legible, tactile, restrained, native, fast.
+Dark first: design and judge every screen on slate, then check chalk. The app opens dark, whatever the phone is set to. Slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. It should feel like an instrument from a few years ahead: near-black slate, fine tick marks, one dial you read at a glance, big type, and lots of room. Futuristic comes from precision, never from effects. The words to hold it to: calm, legible, tactile, restrained, native, fast.
 
 - **Color.** Only tokens from `src/index.css`. `rope` fills, `rope-ink` is for text, icons and muscles. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
 - **Hierarchy.** One thing per screen is clearly the biggest. One filled button per area.
@@ -49,7 +51,7 @@ Dark first: design and judge every screen on slate, then check chalk. The app op
 - **Space.** 4 px grid, 20 px page margin, 12 px between cards, 32 px between sections.
 - **Shape.** Controls 12, cards 18, sheets 26. No card inside a card. Lists use hairlines, not boxes.
 - **Touch.** Targets at least 44 px, with a pressed state. Main actions sit in the lower half. Inputs at least 16 px, so iOS does not zoom.
-- **Motion.** 100 to 300 ms, only to show what changed or where something went. Respect reduced motion.
+- **Motion.** 100 to 300 ms (the logo locking may take 800), only to show what changed or where something went. Respect reduced motion.
 - **Words.** Say what happens, in words a friend would use. No jargon, no exclamation marks, no instructions a better layout would make unnecessary.
 - **States.** Every screen has an empty state with a way forward. Every delete can be undone or asks twice.
 - **Dark leads, light still works.** Depth on slate comes from lighter surfaces, not shadows. Text contrast at least 4.5 to 1.

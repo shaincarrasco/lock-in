@@ -121,6 +121,7 @@ export function Dial({
   const number = (
     <>
       <span className="wide text-hero font-extrabold">{say ? say(shown) : shown}</span>
+      {unit && ' '}
       {unit && <span className="text-title text-ink-2">{unit}</span>}
     </>
   )
@@ -128,13 +129,9 @@ export function Dial({
   return (
     <div data-vaul-no-drag>
       {big && onType && (
-        <button
-          type="button"
-          onClick={onType}
-          className="tap mx-auto mb-2 flex items-baseline gap-1.5"
-          aria-label={`${shown} ${unit}. Type it`}
-        >
+        <button type="button" onClick={onType} className="tap mx-auto mb-2 flex items-baseline gap-1.5">
           {number}
+          <span className="sr-only">, type it</span>
         </button>
       )}
       {big && !onType && <p className="mb-2 flex items-baseline justify-center gap-1.5">{number}</p>}

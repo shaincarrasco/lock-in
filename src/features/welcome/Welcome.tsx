@@ -1,16 +1,18 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
+import { hasAccount } from '../../lib/account.ts'
 import { today } from '../../lib/dates.ts'
 import type { Profile, State } from '../../lib/schema.ts'
 import { getState, setState, updateDay } from '../../lib/store.ts'
 import { ACTIVITY, feet, GOAL, lastWeight, split, targets } from '../../lib/targets.ts'
 import { Dial } from '../../ui/Dial.tsx'
-import { Button, Field, Note } from '../../ui/kit.tsx'
+import { Field, Note } from '../../ui/kit.tsx'
+import { Cover } from './Cover.tsx'
 import { LogIn, RecoveryCode, SignUp } from './account.tsx'
 import { Choices, Shell } from './Shell.tsx'
 
-const ORDER = ['name', 'body', 'age', 'height', 'weight', 'activity', 'goal', 'target', 'account'] as const
-type Step = (typeof ORDER)[number] | 'login' | 'code'
+const ORDER = ['name', 'account', 'body', 'age', 'height', 'weight', 'activity', 'goal', 'target'] as const
+type Step = (typeof ORDER)[number] | 'cover' | 'login' | 'code'
 
 const BODY = [
   { value: 'male', label: 'Male' },
@@ -41,10 +43,14 @@ function firstDraft(): Draft {
 
 /** Everything the app needs to know, one question at a time. Skipping leaves the defaults. */
 export function Welcome() {
-  const [step, setStep] = useState<Step>('name')
+  // Signed up, then closed the app halfway: carry on from the questions.
+  const [step, setStep] = useState<Step>(() => (hasAccount() ? 'name' : 'cover'))
+  const [joining, setJoining] = useState(false)
   const [way, setWay] = useState(1)
   const [d, setD] = useState(firstDraft)
   const [code, setCode] = useState('')
+  /** Came back with a recovery code, so there is nothing left to ask. */
+  const [returning, setBack] = useState(false)
   const [typed, setTyped] = useState('')
   const [kcal, setKcal] = useState<number | null>(null)
 
@@ -53,9 +59,11 @@ export function Welcome() {
     setStep(next)
     window.scrollTo(0, 0)
   }
-  const at = ORDER.indexOf(step as (typeof ORDER)[number])
-  const next = () => to(ORDER[at + 1]!)
-  const back = () => to(ORDER[at - 1]!, -1)
+  const steps = ORDER.filter((x) => x !== 'account' || joining)
+  const at = steps.indexOf(step as (typeof ORDER)[number])
+  const next = () => to(steps[at + 1]!)
+  // An account that was just made cannot be stepped back into.
+  const back = () => to(steps[at - 1] ?? 'cover', -1)
   const set = (change: Partial<Draft>) => {
     setD((x) => ({ ...x, ...change }))
     setKcal(null)
@@ -79,14 +87,34 @@ export function Welcome() {
     const { protein, carbs, fat } = mine
     setState((s) => ({ profile, body: d.body ?? s.body, goals: { ...s.goals, kcal: mine.kcal, protein, carbs, fat } }))
     updateDay(today(), (x) => ({ ...x, weight: d.weight }))
-    next()
+    finish()
   }
 
   const screen = () => {
     switch (step) {
+      case 'cover':
+        return (
+          <Cover
+            onJoin={() => {
+              setJoining(true)
+              to('name')
+            }}
+            onLogin={() => to('login')}
+            onSkip={() => {
+              setJoining(false)
+              to('name')
+            }}
+          />
+        )
       case 'name':
         return (
-          <Shell title="What should we call you?" ready={!!d.name.trim()} onNext={next} onSkip={finish}>
+          <Shell
+            title="What should we call you?"
+            ready={!!d.name.trim()}
+            onNext={next}
+            {...(!hasAccount() && { onBack: back })}
+            onSkip={finish}
+          >
             <Field
               label="First name"
               autoComplete="given-name"
@@ -95,9 +123,6 @@ export function Welcome() {
               onChange={(e) => set({ name: e.target.value })}
               className="h-14 text-title"
             />
-            <Button look="plain" className="mt-3 px-0" onClick={() => to('login')}>
-              I have an account
-            </Button>
           </Shell>
         )
       case 'body':
@@ -211,8 +236,9 @@ export function Welcome() {
         return (
           <SignUp
             onBack={back}
-            onSkip={finish}
+            onSkip={() => to('body')}
             onDone={(c) => {
+              setJoining(false)
               setCode(c)
               to('code')
             }}
@@ -226,16 +252,17 @@ export function Welcome() {
         return (
           <LogIn
             start={typed}
-            onBack={() => to('name', -1)}
+            onBack={() => to('cover', -1)}
             onDone={finish}
             onCode={(c) => {
+              setBack(true)
               setCode(c)
               to('code')
             }}
           />
         )
       case 'code':
-        return <RecoveryCode code={code} onDone={finish} />
+        return <RecoveryCode code={code} onDone={returning ? finish : () => to('body')} />
     }
   }
 

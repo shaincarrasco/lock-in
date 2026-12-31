@@ -2,14 +2,17 @@ import { ArrowUp, Check, ChevronRight, Dumbbell, Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { gymById } from '../../data/gyms.ts'
 import { KCAL, PROTEIN, total } from '../../data/nutrients.ts'
-import { FOCUS_INFO } from '../../data/plan.ts'
+import { FOCUS_INFO, FOCUS_MUSCLES, type Focus } from '../../data/plan.ts'
 import { isSpot, SPOT_NAMES } from '../../data/recovery.ts'
+import { eventsOn } from '../../lib/calendar.ts'
 import type { Day } from '../../lib/dates.ts'
 import { missing } from '../../lib/nags.ts'
 import type { State } from '../../lib/schema.ts'
 import { useStore } from '../../lib/store.ts'
 import { planFor } from '../../lib/training.ts'
 import { go, useNow } from '../../ui/hooks.ts'
+import { bestSide, BodyMap } from '../../ui/BodyMap.tsx'
+import { DayRing } from '../../ui/DayRing.tsx'
 import { Button, List, Rope, Row, Section, TextButton } from '../../ui/kit.tsx'
 import { addSaved } from '../food/actions.ts'
 import { CustomFoodSheet } from '../food/CustomFoodSheet.tsx'
@@ -223,11 +226,21 @@ function ToLog({ day, state }: { day: Day; state: State }) {
 
 function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; state: State }) {
   const plan = planFor(day, s)
+  const clock = new Date(useNow(30_000))
+  const ring = (inside: React.ReactNode) => (
+    <DayRing small now={clock.getHours() * 60 + clock.getMinutes()} events={eventsOn(s.events, day)} className="-my-1 w-34 shrink-0">
+      {inside}
+    </DayRing>
+  )
+  const body = (focus: Focus) => {
+    const main = new Set<string>(FOCUS_MUSCLES[focus])
+    return ring(<BodyMap main={main} also={new Set()} side={bestSide(main)} className="h-24" />)
+  }
   if (now && s.active) {
     const done = s.active.entries.reduce((t, e) => t + e.done.length, 0)
     return (
-      <Hero title={FOCUS_INFO[s.active.focus].name} text={`In progress, ${done} sets logged`}>
-        <Button className="min-w-32" onClick={() => go('workout')}>
+      <Hero title={FOCUS_INFO[s.active.focus].name} text={`In progress, ${done} sets logged`} ring={body(s.active.focus)}>
+        <Button onClick={() => go('workout')}>
           <Play size={18} fill="currentColor" aria-hidden />
           Resume
         </Button>
@@ -239,16 +252,19 @@ function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; state: St
       <Hero
         title={`${FOCUS_INFO[plan.done.focus].name}, done`}
         text={`${plan.done.entries.reduce((t, e) => t + e.done.length, 0)} sets at ${gymById(plan.done.gym).short}`}
-      >
-        <span className="grid size-13 place-items-center rounded-full bg-rope text-on-rope">
-          <Check size={26} strokeWidth={3} aria-hidden />
-        </span>
-      </Hero>
+        ring={
+          now ? (
+            ring(<Check size={40} strokeWidth={3} className="text-rope-ink" aria-hidden />)
+          ) : (
+            <Check size={34} strokeWidth={3} className="shrink-0 text-rope-ink" aria-hidden />
+          )
+        }
+      />
     )
   if (!now) return <Hero title="No workout" text="Nothing logged that day." />
   if (!plan.focus)
     return (
-      <Hero title="Rest day" text="Got time anyway? A session is ready.">
+      <Hero title="Rest day" text="Got time anyway? A session is ready." ring={ring(null)}>
         <Button look="soft" className="min-h-13" onClick={() => go('gym')}>
           <Dumbbell size={18} aria-hidden />
           Gym
@@ -260,6 +276,7 @@ function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; state: St
     <Hero
       title={FOCUS_INFO[focus].name}
       text={whenWhere(plan)}
+      ring={body(focus)}
       more={
         <>
           <SoreNote focus={focus} gym={plan.gym} day={day} state={s} />
@@ -267,23 +284,37 @@ function WorkoutCard({ day, now, state: s }: { day: Day; now: boolean; state: St
         </>
       }
     >
-      <Button className="min-w-28" onClick={() => begin(focus, plan.gym)}>
+      <Button onClick={() => begin(focus, plan.gym)}>
         <Play size={18} fill="currentColor" aria-hidden />
         Start
       </Button>
     </Hero>
   )
 }
-function Hero({ title, text, children, more }: { title: string; text: string; children?: React.ReactNode; more?: React.ReactNode }) {
+/** The day as a dial beside what to train, with the one button under both. */
+function Hero({
+  title,
+  text,
+  children,
+  more,
+  ring,
+}: {
+  title: string
+  text: string
+  children?: React.ReactNode
+  more?: React.ReactNode
+  ring?: React.ReactNode
+}) {
   return (
     <section id="log-workout" aria-label="Workout" className="rounded-card bg-surface p-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="wide text-head font-extrabold">{title}</h2>
-          <p className="mt-1 text-sub text-ink-2">{text}</p>
+          <h2 className="wide text-large font-extrabold">{title}</h2>
+          <p className="mt-1.5 text-sub text-ink-2">{text}</p>
         </div>
-        <div className="shrink-0">{children}</div>
+        {ring}
       </div>
+      {children && <div className="mt-4 flex flex-col">{children}</div>}
       {more}
     </section>
   )
