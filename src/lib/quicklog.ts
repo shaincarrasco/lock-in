@@ -18,7 +18,7 @@ function hours(s: string): number | null {
 }
 
 /** Turns one plain line into a log. Anything it does not recognise becomes a note, so nothing is lost. */
-export function parseQuick(input: string): Quick | null {
+export function parseQuick(input: string, metric = false): Quick | null {
   const text = input.trim().replace(/\s+/g, ' ')
   if (!text) return null
   const t = text.toLowerCase()
@@ -38,7 +38,9 @@ export function parseQuick(input: string): Quick | null {
             ? v * 8
             : unit?.startsWith('bottle')
               ? v * 16.9
-              : v
+              : metric && !unit
+                ? v / ML_PER_OZ
+                : v
     return oz > 0 && oz <= 300 ? { kind: 'water', oz: Math.round(oz) } : note
   }
   m = t.match(/^(?:slept|sleep)\s+(?:for )?(.+)$/)
@@ -48,7 +50,7 @@ export function parseQuick(input: string): Quick | null {
   }
   m = t.match(new RegExp(`^(?:weight|weigh|weighed|wt)\\s+${NUM}\\s*(lbs?|kg)?$`))
   if (m) {
-    const lb = m[2] === 'kg' ? r1(Number(m[1]) * 2.20462) : Number(m[1])
+    const lb = m[2] === 'kg' || (metric && !m[2]) ? r1(Number(m[1]) * 2.20462) : Number(m[1])
     return lb >= 50 && lb <= 700 ? { kind: 'weight', lb } : note
   }
   m = t.match(/^(mood|energy)\s+([1-5])$/)

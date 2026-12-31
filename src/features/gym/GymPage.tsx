@@ -1,7 +1,7 @@
 import { ChevronDown, Dumbbell, MapPin, Play } from 'lucide-react'
 import { useState } from 'react'
 import { equipmentAt, gymById } from '../../data/gyms.ts'
-import { buildWorkout, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
+import { buildWorkout, shape, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { clock, relativeDay, weekOf } from '../../lib/dates.ts'
 import type { Session } from '../../lib/schema.ts'
 import { setState, useStore } from '../../lib/store.ts'
@@ -13,7 +13,7 @@ import { Button, Empty, List, Page, Row, Section, TextButton } from '../../ui/ki
 import { Segmented } from '../../ui/Segmented.tsx'
 import { cn } from '../../ui/cn.ts'
 import { AtHome } from '../today/workout.tsx'
-import { begin } from './actions.ts'
+import { begin, restFor } from './actions.ts'
 import { ExerciseSheet } from './ExerciseSheet.tsx'
 import { loadText } from './format.ts'
 import { GymSheet } from './GymSheet.tsx'
@@ -32,7 +32,7 @@ export function GymPage() {
   const gym = gymById(state.gym)
   const focus = picked ?? plan.focus ?? plan.suggested
   const variant = nextVariant(state.sessions, focus)
-  const workout = buildWorkout(focus, variant, equipmentAt(gym.id, state.checks)).map((p) =>
+  const workout = shape(buildWorkout(focus, variant, equipmentAt(gym.id, state.checks)), state.train.length).map((p) =>
     makeEntry(p.exercise.id, p, state.sessions, gym.id, day),
   )
   const muscles = musclesOf(workout.map((e) => e.exercise))
@@ -115,7 +115,9 @@ export function GymPage() {
               className="flex min-h-14 w-full items-center gap-3 border-t border-line px-4 text-left active:bg-sunken"
             >
               <span className="flex-1 font-semibold">{workout.length} exercises</span>
-              <span className="text-sub text-ink-2">About {estimateMinutes(workout)} min</span>
+              <span className="text-sub text-ink-2">
+                About {estimateMinutes(workout.map((e) => ({ ...e, rest: restFor(e.rest) || e.rest })))} min
+              </span>
               <ChevronDown size={18} aria-hidden className={cn('-mr-1 text-ink-3 transition-transform', list && 'rotate-180')} />
             </button>
             <ul hidden={!list} className="divide-y divide-line border-t border-line">

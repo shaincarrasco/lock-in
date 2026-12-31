@@ -99,6 +99,31 @@ export const ProfileSchema = z.object({
   goal: z.enum(['lose', 'keep', 'gain']).nullable(),
 })
 
+/** Exercises someone added by hand. A removed one is only marked, so old workouts still know its name. */
+export const OwnMoveSchema = z.object({
+  id,
+  name: text(60, 1),
+  main: text(20, 1),
+  load: z.enum(['total', 'each hand', 'added']),
+  gone: z.boolean().optional(),
+})
+export const LookSchema = z.object({
+  color: z.enum(['blue', 'green', 'clay', 'plum', 'stone']),
+  text: z.enum(['normal', 'large', 'larger']),
+  /** Everything is saved in pounds, ounces and inches. This only changes what is shown and typed. */
+  units: z.enum(['us', 'metric']),
+  still: z.boolean(),
+})
+export const TrainSchema = z.object({
+  /** keys: type the reps. tap: one big button. list: the whole workout as a checklist. */
+  how: z.enum(['keys', 'tap', 'list']),
+  length: z.enum(['short', 'normal', 'long']),
+  rest: z.enum(['off', 'short', 'normal', 'long']),
+  sound: z.boolean(),
+  /** Go to the next exercise by itself after the last set. */
+  next: z.boolean(),
+})
+
 export const StateSchema = z.object({
   version: z.literal(1),
   /** True once the walk-through was finished or skipped. */
@@ -126,10 +151,20 @@ export const StateSchema = z.object({
   tasks: z.array(z.object({ id, title: text(200, 1), course: text(80).nullable(), due: day.nullable(), done: z.boolean() })),
   events: z.array(EventSchema),
   nag: NagSchema,
+  look: LookSchema,
+  train: TrainSchema,
+  /** The parts of Today: their order, and which ones are off. */
+  parts: z.object({ order: z.array(text(20)), off: z.array(text(20)) }),
+  /** Sections left out of the app bar. */
+  tabsOff: z.array(text(20)),
+  moves: z.array(OwnMoveSchema),
   backedUpAt: z.number().nullable(),
 })
 export type State = z.infer<typeof StateSchema>
 export type Profile = z.infer<typeof ProfileSchema>
+export type Look = z.infer<typeof LookSchema>
+export type Train = z.infer<typeof TrainSchema>
+export type OwnMove = z.infer<typeof OwnMoveSchema>
 export type Session = z.infer<typeof SessionSchema>
 export type Entry = z.infer<typeof EntrySchema>
 export type LoggedSet = z.infer<typeof SetSchema>
@@ -166,6 +201,11 @@ export const emptyState = (): State => ({
   tasks: [],
   events: [],
   nag: { on: false, every: 10, from: '08:00', to: '22:30', off: [] },
+  look: { color: 'blue', text: 'normal', units: 'us', still: false },
+  train: { how: 'keys', length: 'normal', rest: 'normal', sound: true, next: true },
+  parts: { order: [], off: [] },
+  tabsOff: [],
+  moves: [],
   backedUpAt: null,
 })
 

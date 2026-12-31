@@ -7,6 +7,8 @@ import { FOCUS_INFO, FOCUS_MUSCLES } from '../../data/plan.ts'
 import { duration, type Day } from '../../lib/dates.ts'
 import type { Session } from '../../lib/schema.ts'
 import { useStore } from '../../lib/store.ts'
+import type { Part } from '../../lib/layout.ts'
+import { drink, water } from '../../lib/units.ts'
 import { planFor } from '../../lib/training.ts'
 import { bestSide, BodyMap } from '../../ui/BodyMap.tsx'
 import { go } from '../../ui/hooks.ts'
@@ -26,6 +28,7 @@ export function Simple({ day, today }: { day: Day; today: Day }) {
   const studied = s.studied.filter((x) => x.date === day).reduce((t, x) => t + x.minutes, 0)
   const sore = log.sore?.filter(isSpot).map((x) => SPOT_NAMES[x])
   const now = day === today
+  const on = (id: Part) => !s.parts.off.includes(id)
 
   const workout =
     s.active && now
@@ -41,22 +44,32 @@ export function Simple({ day, today }: { day: Day; today: Day }) {
     <>
       {now ? <NowCard day={day} state={s} /> : <Past session={plan.done} />}
       <ul className="mt-6 divide-y divide-line border-y border-line">
-        <Line name="Workout" value={workout} onClick={now ? () => go('gym') : plan.done ? () => setPast(plan.done) : undefined} />
-        <Line
-          name="Food"
-          value={eaten ? `${eaten.toLocaleString('en-US')} calories` : ''}
-          onClick={() => go(now ? 'food' : `food?day=${day}`)}
-        />
-        <Line name="Water" value={log.water ? `${log.water} of ${s.goals.water} oz` : ''} onClick={() => setSheet('water')} />
-        <Line name="Sleep" value={log.sleep ? `${log.sleep} h` : ''} onClick={() => setSheet('sleep')} />
-        {s.courses.length > 0 && (
-          <Line name="Study" value={studied ? duration(studied) : ''} onClick={now ? () => go('study') : undefined} />
+        {on('workout') && (
+          <Line name="Workout" value={workout} onClick={now ? () => go('gym') : plan.done ? () => setPast(plan.done) : undefined} />
+        )}
+        {on('food') && (
+          <Line
+            name="Food"
+            value={eaten ? `${eaten.toLocaleString('en-US')} calories` : ''}
+            onClick={() => go(now ? 'food' : `food?day=${day}`)}
+          />
         )}
         <Line
-          name="Sore"
-          value={sore ? sore.slice(0, 2).join(', ') + (sore.length > 2 ? ` and ${sore.length - 2} more` : '') || 'Nothing' : ''}
-          onClick={now ? () => go('recover') : undefined}
+          name="Water"
+          value={log.water ? `${water(log.water)} of ${water(s.goals.water)} ${drink()}` : ''}
+          onClick={() => setSheet('water')}
         />
+        {(on('sleep') || on('weight')) && <Line name="Sleep" value={log.sleep ? `${log.sleep} h` : ''} onClick={() => setSheet('sleep')} />}
+        {on('study') && s.courses.length > 0 && (
+          <Line name="Study" value={studied ? duration(studied) : ''} onClick={now ? () => go('study') : undefined} />
+        )}
+        {on('sore') && (
+          <Line
+            name="Sore"
+            value={sore ? sore.slice(0, 2).join(', ') + (sore.length > 2 ? ` and ${sore.length - 2} more` : '') || 'Nothing' : ''}
+            onClick={now ? () => go('recover') : undefined}
+          />
+        )}
       </ul>
       <Sheet open={sheet === 'water'} onClose={() => setSheet(null)} title="Water">
         <Water day={day} />

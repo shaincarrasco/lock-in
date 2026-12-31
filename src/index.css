@@ -45,8 +45,89 @@
   --thumb: #fbfaf6;
   --shadow: 0 1px 2px rgb(27 33 38 / 0.06), 0 8px 24px rgb(27 33 38 / 0.08);
 }
+/* Other colors someone can pick. Muted like rope, never neon. The swatches in Settings use the same rules. */
+[data-color='blue'] {
+  --rope: #2c6bd1;
+  --rope-ink: #82b0f5;
+  --rope-soft: #1d3352;
+  --muscle-also: #35577f;
+}
+[data-color='green'] {
+  --rope: #2a7549;
+  --rope-ink: #7fcb9e;
+  --rope-soft: #17382a;
+  --muscle-also: #2f6347;
+}
+[data-color='clay'] {
+  --rope: #ae4e2d;
+  --rope-ink: #f0a286;
+  --rope-soft: #45251b;
+  --muscle-also: #7d4632;
+}
+[data-color='plum'] {
+  --rope: #7853b4;
+  --rope-ink: #bfa5ec;
+  --rope-soft: #32264c;
+  --muscle-also: #594680;
+}
+[data-color='stone'] {
+  --rope: #5a6670;
+  --rope-ink: #c3ced6;
+  --rope-soft: #2a343c;
+  --muscle-also: #4d5a64;
+}
+:root[data-theme='light'][data-color='blue'],
+:root[data-theme='light'] [data-color='blue'] {
+  --rope: #1f5bb5;
+  --rope-ink: #1f5bb5;
+  --rope-soft: #d5e0f0;
+  --muscle-also: #8fb0dd;
+}
+:root[data-theme='light'][data-color='green'],
+:root[data-theme='light'] [data-color='green'] {
+  --rope: #226a45;
+  --rope-ink: #226a45;
+  --rope-soft: #d2e7da;
+  --muscle-also: #8cc4a4;
+}
+:root[data-theme='light'][data-color='clay'],
+:root[data-theme='light'] [data-color='clay'] {
+  --rope: #a14426;
+  --rope-ink: #a14426;
+  --rope-soft: #f3dccf;
+  --muscle-also: #dba48c;
+}
+:root[data-theme='light'][data-color='plum'],
+:root[data-theme='light'] [data-color='plum'] {
+  --rope: #6844a6;
+  --rope-ink: #6844a6;
+  --rope-soft: #e3d9f2;
+  --muscle-also: #b8a2dd;
+}
+:root[data-theme='light'][data-color='stone'],
+:root[data-theme='light'] [data-color='stone'] {
+  --rope: #4b5761;
+  --rope-ink: #4b5761;
+  --rope-soft: #d9dcdc;
+  --muscle-also: #9ba6ae;
+}
+/* Every size is in rem, so this scales text and the room around it together. */
+:root[data-text='large'] {
+  font-size: 108%;
+}
+:root[data-text='larger'] {
+  font-size: 117%;
+}
 /* A phone inside Safari's bars, or a small phone. */
 @custom-variant short (@media (max-height: 760px));
+/* The same, with bigger text. Room for the essentials only. */
+@custom-variant tight {
+  @media (max-height: 760px) {
+    :root[data-text^='large'] & {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-*: initial;
@@ -198,4 +279,11 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+:root[data-still='true'] *,
+:root[data-still='true'] ::before,
+:root[data-still='true'] ::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }

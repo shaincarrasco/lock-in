@@ -1,5 +1,6 @@
 import { Check, ChevronRight } from 'lucide-react'
-import { ACTIVITY, ageFrom, feet, GOAL, type Targets } from '../../lib/targets.ts'
+import { ACTIVITY, ageFrom, GOAL, type Targets } from '../../lib/targets.ts'
+import { body, height, lb } from '../../lib/units.ts'
 import { List, Row } from '../../ui/kit.tsx'
 import { Shell } from './Shell.tsx'
 import type { Ask, Draft } from './Question.tsx'
@@ -21,8 +22,8 @@ export function Hub({
   const rows: [Ask, string, string | null][] = [
     ['name', 'Name', d.name || null],
     ['goal', 'Goal', GOAL.find((g) => g.value === d.goal)?.label ?? null],
-    ['weight', 'Weight', d.weight ? `${d.weight} lb` : null],
-    ['height', 'Height', d.height ? feet(d.height) : null],
+    ['weight', 'Weight', d.weight ? `${body(d.weight)} ${lb()}` : null],
+    ['height', 'Height', d.height ? height(d.height) : null],
     ['age', 'Age', d.born ? String(ageFrom(d.born)) : null],
     ['body', 'Body', d.body && (d.body === 'male' ? 'Male' : 'Female')],
     ['activity', 'How active', ACTIVITY.find((a) => a.value === d.activity)?.label ?? null],

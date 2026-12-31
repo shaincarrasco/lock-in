@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Dumbbell, MapPin, Plus } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { gymById } from '../../data/gyms.ts'
 import { eventsOn, layout } from '../../lib/calendar.ts'
@@ -7,7 +7,7 @@ import { addDays, clock, fromDay, fromMin, longDate, monthYear, shortWeekday, we
 import type { CalendarEvent } from '../../lib/schema.ts'
 import { useStore } from '../../lib/store.ts'
 import { cn } from '../../ui/cn.ts'
-import { useNow, useToday } from '../../ui/hooks.ts'
+import { useNow, useStill, useToday } from '../../ui/hooks.ts'
 import { Button, IconButton, Page } from '../../ui/kit.tsx'
 import { ImportSheet } from '../settings/ImportSheet.tsx'
 import { EventSheet } from './EventSheet.tsx'
@@ -23,7 +23,7 @@ export function CalendarPage() {
   const events = useStore((s) => s.events)
   const [edit, setEdit] = useState<CalendarEvent | { date: string; start: string } | null>(null)
   const [importing, setImporting] = useState(false)
-  const still = useReducedMotion()
+  const still = useStill()
   const week = weekOf(day)
   const list = eventsOn(events, day)
   const allDay = list.filter((e) => !e.start)

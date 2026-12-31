@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { metric } from '../../lib/units.ts'
 import { Button, Field } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 
@@ -36,7 +37,7 @@ export function AskSheet({
         className="flex flex-col gap-4"
       >
         <Field
-          label={kind === 'sleep' ? 'Or type hours' : 'Pounds'}
+          label={kind === 'sleep' ? 'Or type hours' : metric() ? 'Kilograms' : 'Pounds'}
           type="number"
           inputMode="decimal"
           step="any"

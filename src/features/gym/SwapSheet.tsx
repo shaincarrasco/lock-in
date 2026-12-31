@@ -1,25 +1,27 @@
+import { ArrowDown, ArrowUp, Minus, Plus, SkipForward } from 'lucide-react'
 import { exerciseById, MUSCLE_NAMES, type Slot } from '../../data/exercises.ts'
 import { equipmentAt } from '../../data/gyms.ts'
 import { optionsFor } from '../../data/plan.ts'
 import { useStore } from '../../lib/store.ts'
 import { asPlanned, makeEntry } from '../../lib/training.ts'
-import { Button, List, Note, Row } from '../../ui/kit.tsx'
+import { Button, IconButton, List, Note, Num, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { swapExercise } from './actions.ts'
+import { changeSets, moveExercise, removeExercise, swapExercise } from './actions.ts'
 import { loadText } from './format.ts'
 
+/** Everything that can change about one exercise during a workout. */
 export function SwapSheet({
   open,
   onClose,
   index,
-  onRemove,
-  onSwapped,
+  onIndex,
+  onAdd,
 }: {
   open: boolean
   onClose: () => void
   index: number
-  onRemove: () => void
-  onSwapped: () => void
+  onIndex: (i: number) => void
+  onAdd: () => void
 }) {
   const active = useStore((s) => s.active)
   const checks = useStore((s) => s.checks)
@@ -29,36 +31,97 @@ export function SwapSheet({
   const used = new Set(active.entries.map((e) => e.exercise))
   const options = optionsFor(entry.slot as Slot, equipmentAt(active.gym, checks)).filter((e) => !used.has(e.id))
   const now = exerciseById(entry.exercise)
+  const count = active.entries.length
+  const move = (by: number) => {
+    moveExercise(index, by)
+    onIndex(index + by)
+  }
   return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Machine taken?"
-      hint={`These also train ${now.main.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(' and ')} and are at this gym.`}
-    >
-      {options.length ? (
-        <List>
-          {options.map((e) => (
-            <Row
-              key={e.id}
-              title={e.name}
-              detail={e.cue}
-              trail={loadText(e, makeEntry(e.id, asPlanned(entry, active), sessions, active.gym, active.date).weight)}
-              onClick={() => {
-                swapExercise(index, e.id)
-                onSwapped()
-                onClose()
-              }}
-            />
-          ))}
-        </List>
-      ) : (
-        <Note>Nothing else at this gym trains the same muscles. Come back to it later, or skip it.</Note>
-      )}
-      {!entry.done.length && active.entries.length > 1 && (
-        <Button look="danger" className="mt-3 w-full" onClick={onRemove}>
-          Skip {now.name.toLowerCase()} today
+    <Sheet open={open} onClose={onClose} title={now.name}>
+      <List>
+        <Row
+          title="Sets"
+          trail={
+            <span className="-mr-1 flex items-center gap-1">
+              <IconButton
+                label="One set less"
+                onClick={() => changeSets(index, -1)}
+                disabled={entry.sets <= Math.max(1, entry.done.length)}
+              >
+                <Minus size={19} />
+              </IconButton>
+              <b className="w-9 text-center text-title font-bold text-ink">
+                <Num value={entry.sets} />
+              </b>
+              <IconButton label="One set more" onClick={() => changeSets(index, 1)} disabled={entry.sets >= 20}>
+                <Plus size={19} />
+              </IconButton>
+            </span>
+          }
+        />
+        {count > 1 && (
+          <Row
+            title="Order"
+            detail={`${index + 1} of ${count}`}
+            trail={
+              <span className="-mr-1 flex gap-2">
+                <IconButton label="Do it sooner" onClick={() => move(-1)} disabled={index === 0}>
+                  <ArrowUp size={19} />
+                </IconButton>
+                <IconButton label="Do it later" onClick={() => move(1)} disabled={index === count - 1}>
+                  <ArrowDown size={19} />
+                </IconButton>
+              </span>
+            }
+          />
+        )}
+      </List>
+      <div className="mt-3 flex gap-2">
+        <Button look="soft" className="flex-1" onClick={onAdd}>
+          <Plus size={18} aria-hidden />
+          Add another
         </Button>
+        {!entry.done.length && count > 1 && (
+          <Button
+            look="soft"
+            className="flex-1"
+            onClick={() => {
+              removeExercise(index)
+              onClose()
+            }}
+          >
+            <SkipForward size={18} aria-hidden />
+            Skip this
+          </Button>
+        )}
+      </div>
+
+      <h3 className="mt-7 text-title font-bold">Swap it</h3>
+      {options.length ? (
+        <>
+          <p className="mt-1 mb-2.5 text-sub text-ink-2">
+            These also train {now.main.map((m) => MUSCLE_NAMES[m].toLowerCase()).join(' and ')} and are at this gym.
+          </p>
+          <List>
+            {options.map((e) => (
+              <Row
+                key={e.id}
+                title={e.name}
+                detail={e.cue}
+                trail={loadText(e, makeEntry(e.id, asPlanned(entry, active), sessions, active.gym, active.date).weight)}
+                onClick={() => {
+                  swapExercise(index, e.id)
+                  onIndex(entry.done.length ? index + 1 : index)
+                  onClose()
+                }}
+              />
+            ))}
+          </List>
+        </>
+      ) : (
+        <div className="mt-2.5">
+          <Note>Nothing else at this gym trains the same muscles. Use Add another to pick anything you like.</Note>
+        </div>
       )}
     </Sheet>
   )

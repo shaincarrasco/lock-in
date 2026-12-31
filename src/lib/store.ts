@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { emptyState, readState, type DayLog, type State } from './schema.ts'
+import { setOwnMoves } from '../data/exercises.ts'
+import { setUnits } from './units.ts'
 import type { Day } from './dates.ts'
 
 const KEY = 'lock-in'
 const BROKEN_KEY = 'lock-in-unreadable'
 
-let state: State = load()
+let state: State = ready(load())
 let failed = false
 const listeners = new Set<() => void>()
 
@@ -37,15 +39,22 @@ function load(): State {
   }
 }
 
+/** Tells the plain functions about units and exercises before anything is drawn with them. */
+function ready(s: State): State {
+  setUnits(s.look.units)
+  setOwnMoves(s.moves)
+  return s
+}
+
 export const getState = (): State => state
 export const saveFailed = (): boolean => failed
 
 export function setState(change: (s: State) => Partial<State>): void {
-  state = { ...state, ...change(state) }
+  state = ready({ ...state, ...change(state) })
   persist()
 }
 export function replaceState(next: State): void {
-  state = next
+  state = ready(next)
   persist()
 }
 function persist() {
@@ -71,7 +80,7 @@ export const useSaveFailed = (): boolean => useSyncExternalStore(onChange, () =>
 if (typeof window !== 'undefined')
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return
-    state = load()
+    state = ready(load())
     listeners.forEach((l) => l())
   })
 

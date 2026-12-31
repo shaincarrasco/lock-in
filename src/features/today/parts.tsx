@@ -2,6 +2,7 @@ import { Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Day } from '../../lib/dates.ts'
 import { updateDay, useStore } from '../../lib/store.ts'
+import { body, drink, fromBody, fromWater, lb, metric, water as asDrink } from '../../lib/units.ts'
 import { cn } from '../../ui/cn.ts'
 import { Dial } from '../../ui/Dial.tsx'
 import { Button, Num, Rope } from '../../ui/kit.tsx'
@@ -19,10 +20,15 @@ export function useRecent(day: Day): { sleep: number | undefined; weight: number
   }, [days, day])
 }
 
-const DIALS = {
-  sleep: { label: 'Sleep', unit: 'h', min: 0, max: 16, step: 0.25, major: 1 },
-  weight: { label: 'Weight', unit: 'lb', min: 70, max: 450, step: 0.5, major: 5 },
-} as const
+/** How each dial looks, and how its number is saved. */
+const dial = (what: 'sleep' | 'weight') =>
+  what === 'sleep'
+    ? { label: 'Sleep', unit: 'h', min: 0, max: 16, step: 0.25, major: 1 }
+    : metric()
+      ? { label: 'Weight', unit: 'kg', min: 30, max: 205, step: 0.5, major: 5 }
+      : { label: 'Weight', unit: 'lb', min: 70, max: 450, step: 0.5, major: 5 }
+const show = (what: 'sleep' | 'weight', n: number) => (what === 'weight' ? body(n) : n)
+const save = (what: 'sleep' | 'weight', n: number) => (what === 'weight' ? fromBody(n) : n)
 
 /** A dial that saves by itself, for places where it stays on screen. */
 export function DayDial({ day, what }: { day: Day; what: 'sleep' | 'weight' }) {
@@ -30,22 +36,19 @@ export function DayDial({ day, what }: { day: Day; what: 'sleep' | 'weight' }) {
   const goal = useStore((s) => s.goals.sleep)
   const recent = useRecent(day)
   const [ask, setAsk] = useState(false)
+  const shown = value === undefined ? undefined : show(what, value)
+  const start = show(what, recent[what] ?? (what === 'sleep' ? goal : 160))
+  const keep = (n: number) => set(day, what, save(what, n))
   return (
     <>
-      <Dial
-        {...DIALS[what]}
-        value={value}
-        start={recent[what] ?? (what === 'sleep' ? goal : 160)}
-        onSet={(n) => set(day, what, n)}
-        onType={() => setAsk(true)}
-      />
+      <Dial key={lb()} {...dial(what)} value={shown} start={start} onSet={keep} onType={() => setAsk(true)} />
       {ask && (
         <AskSheet
           kind={what}
-          current={value ?? recent[what]}
+          current={shown ?? start}
           onClose={() => setAsk(false)}
           onSave={(n) => {
-            set(day, what, n)
+            keep(n)
             setAsk(false)
           }}
         />
@@ -58,15 +61,16 @@ export function DayDial({ day, what }: { day: Day; what: 'sleep' | 'weight' }) {
 export function AskDial({ day, what }: { day: Day; what: 'sleep' | 'weight' }) {
   const goal = useStore((s) => s.goals.sleep)
   const recent = useRecent(day)
-  const [n, setN] = useState(recent[what] ?? (what === 'sleep' ? goal : 160))
+  const [n, setN] = useState(() => show(what, recent[what] ?? (what === 'sleep' ? goal : 160)))
   const [ask, setAsk] = useState(false)
+  const keep = (x: number) => set(day, what, save(what, x))
   return (
     <>
       <div className="-mx-1">
-        <Dial big {...DIALS[what]} value={n} start={n} onSet={setN} onType={() => setAsk(true)} />
+        <Dial big {...dial(what)} value={n} start={n} onSet={setN} onType={() => setAsk(true)} />
       </div>
-      <Button className="mt-5 w-full" onClick={() => set(day, what, n)}>
-        Save {n} {DIALS[what].unit}
+      <Button className="mt-5 w-full" onClick={() => keep(n)}>
+        Save {n} {dial(what).unit}
       </Button>
       {ask && (
         <AskSheet
@@ -75,7 +79,7 @@ export function AskDial({ day, what }: { day: Day; what: 'sleep' | 'weight' }) {
           onClose={() => setAsk(false)}
           onSave={(x) => {
             setAsk(false)
-            set(day, what, x)
+            keep(x)
           }}
         />
       )}
@@ -92,22 +96,22 @@ export function Water({ day, title }: { day: Day; title?: boolean }) {
         {title && <h2 className="font-semibold">Water</h2>}
         <p className="text-sub text-ink-2">
           <b className="text-head font-bold text-ink">
-            <Num value={water} />
+            <Num value={asDrink(water)} />
           </b>{' '}
-          of {goal} oz
+          of {asDrink(goal)} {drink()}
         </p>
       </div>
       <Rope value={water} goal={goal} label="Water" />
       <div className="mt-4 grid grid-cols-4 gap-2">
-        {[8, 12, 16, 24].map((oz) => (
+        {(metric() ? [250, 350, 500, 750] : [8, 12, 16, 24]).map((n) => (
           <Button
-            key={oz}
+            key={n}
             look="soft"
             className="min-h-13 px-0"
-            aria-label={`Add ${oz} ounces of water`}
-            onClick={() => change(day, `${oz} oz of water`, (d) => ({ ...d, water: (d.water ?? 0) + oz }))}
+            aria-label={`Add ${n} ${metric() ? 'milliliters' : 'ounces'} of water`}
+            onClick={() => change(day, `${n} ${drink()} of water`, (d) => ({ ...d, water: (d.water ?? 0) + fromWater(n) }))}
           >
-            +{oz}
+            +{n}
           </Button>
         ))}
       </div>

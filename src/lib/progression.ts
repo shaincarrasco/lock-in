@@ -68,8 +68,8 @@ export function nextSet(exerciseId: string, lo: number, hi: number, planned: num
 /** Nothing heavier here, so earn more reps with the heaviest there is. */
 export function capped(next: Next, heaviest: number | undefined, history: Past[]): Next {
   if (heaviest === undefined || next.weight <= heaviest) return next
-  const at = history.find((p) => p.sets.some((s) => s.weight >= heaviest))
-  const reps = at ? Math.min(...at.sets.filter((s) => s.weight >= heaviest).map((s) => s.reps)) + 1 : next.target
+  const at = history.find((p) => p.sets.some((s) => s.weight >= heaviest - 2))
+  const reps = at ? Math.min(...at.sets.filter((s) => s.weight >= heaviest - 2).map((s) => s.reps)) + 1 : next.target
   return { ...next, weight: heaviest, target: Math.min(100, Math.max(next.target, reps)), why: 'That is the heaviest here, so add a rep.' }
 }
 

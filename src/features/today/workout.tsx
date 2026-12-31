@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { ChevronRight, House } from 'lucide-react'
 import { MUSCLE_NAMES } from '../../data/exercises.ts'
 import { equipmentAt, gymById, HOMES } from '../../data/gyms.ts'
-import { buildWorkout, estimateMinutes, FOCUS_INFO, type Focus } from '../../data/plan.ts'
+import { buildWorkout, estimateMinutes, FOCUS_INFO, shape, type Focus } from '../../data/plan.ts'
 import { clock, type Day } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
 import { useStore } from '../../lib/store.ts'
 import { nextVariant, soreClash, type TodayPlan } from '../../lib/training.ts'
 import { Button, List, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { begin } from '../gym/actions.ts'
+import { begin, restFor } from '../gym/actions.ts'
 
 /** "5 PM, DePaul Loop" */
 export const whenWhere = (plan: TodayPlan): string =>
@@ -18,11 +18,17 @@ export const whenWhere = (plan: TodayPlan): string =>
 /** The same muscles without a gym. One tap on a place starts it. */
 export function AtHome({ focus, className }: { focus: Focus; className?: string }) {
   const [open, setOpen] = useState(false)
-  const { sessions, checks } = useStore((s) => s)
+  const { sessions, checks, train } = useStore((s) => s)
   const last = [...sessions].reverse().find((x) => HOMES.some((h) => h.id === x.gym))?.gym
   const homes = [...HOMES].sort((a, b) => Number(b.id === last) - Number(a.id === last))
   const name = FOCUS_INFO[focus].name.toLowerCase()
-  const minutes = (id: string) => estimateMinutes(buildWorkout(focus, nextVariant(sessions, focus), equipmentAt(id, checks)))
+  const minutes = (id: string) =>
+    estimateMinutes(
+      shape(buildWorkout(focus, nextVariant(sessions, focus), equipmentAt(id, checks)), train.length).map((e) => ({
+        ...e,
+        rest: restFor(e.rest) || e.rest,
+      })),
+    )
   return (
     <>
       <Button look="plain" className={className} onClick={() => setOpen(true)}>

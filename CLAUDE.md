@@ -21,11 +21,15 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/data` gyms, exercises, plan, nutrients. Facts carry a source.
 - `src/ui` shared parts. `src/features/<section>` screens.
 - `src/lib/nags.ts` decides what is missing right now. Anything new that can be logged gets a rule there and a `log-<id>` spot on Today.
-- Two modes, `state.mode`. Simple (the default) shows one thing at a time, with every other open thing one tap away in any order: `src/lib/now.ts` picks it, `today/NowCard.tsx` shows it. Everything is one scroll that logs it all (`today/Full.tsx`). A new feature earns a place in Simple only if most people need it most days.
+- Two modes, `state.mode`. Simple (the default) shows one thing at a time, with every other open thing one tap away in any order: `src/lib/now.ts` picks it, `today/NowCard.tsx` shows it. Full is one scroll that logs it all (`today/Full.tsx`). A new feature earns a place in Simple only if most people need it most days.
 - Today opens on today. History is the week strip on top; every part of Today takes a `day`.
 - `src/data/home-exercises.ts` is training without a gym. Gyms with `home: true` show up under "Do it at home".
 - `src/data/recovery.ts` holds what helps each sore spot, with sources.
 - `src/features/welcome` is a list of optional questions, never a forced order, and every phone, PIN and recovery code screen. `src/lib/targets.ts` works out calories, with sources.
+- `src/lib/units.ts` turns saved pounds, ounces and inches into what is shown. Saved data never changes units.
+- `src/lib/layout.ts` is what Today shows and its order. A new part of Today needs a line in `PARTS` and one in `today/Full.tsx`.
+- `src/features/gym/live` is the workout screen: `One.tsx` (keypad or one button) and `Checklist.tsx`, picked by `state.train.how`.
+- Settings is a list of pages in `src/features/settings/parts`. A choice someone may want to make goes there.
 - `src/lib/account.ts` talks to the server, `src/lib/merge.ts` puts two devices together. A new list in the saved data needs a line in `LISTS` there.
 - `sender/accounts.mjs` is all the account rules. `sender/schema.sql` is the database. Try a change to it on a Neon branch first.
 - `src/lib/update.ts` and `public/worker.js` replace an old version by themselves, never while someone types or trains. Do not go back to asking.
@@ -45,7 +49,7 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 
 Dark first: design and judge every screen on slate, then check chalk. The app opens dark, whatever the phone is set to. Slate surfaces, rope blue for action, yellow tape for "you are here", wide Archivo for titles and big numbers. It should feel like an instrument from a few years ahead: near-black slate, fine tick marks, one dial you read at a glance, big type, and lots of room. Futuristic comes from precision, never from effects. The words to hold it to: calm, legible, tactile, restrained, native, fast.
 
-- **Color.** Only tokens from `src/index.css`. `rope` fills, `rope-ink` is for text, icons and muscles. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
+- **Color.** Only tokens from `src/index.css`. People can pick another color for rope, so never write the blue by hand. `rope` fills, `rope-ink` is for text, icons and muscles. Rope means you can act on it or it is done. Tape marks the current thing and nothing else. Never neon.
 - **Hierarchy.** One thing per screen is clearly the biggest. One filled button per area.
 - **Type.** Use the named sizes. Sentence case. The wide cut is for page titles and key numbers only. Numbers are tabular.
 - **Space.** 4 px grid, 20 px page margin, 12 px between cards, 32 px between sections.

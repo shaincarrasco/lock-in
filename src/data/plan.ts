@@ -1,4 +1,5 @@
 import { EXERCISES, type Exercise, type Muscle, type Slot } from './exercises.ts'
+import type { Train } from '../lib/schema.ts'
 import type { Equipment } from './gyms.ts'
 
 export const FOCUSES = ['push', 'pull', 'legs'] as const
@@ -100,6 +101,13 @@ export function buildWorkout(focus: Focus, variant: Variant, equipment: Set<Equi
     const exercise = optionsFor(s.slot, equipment, s.prefer)[0]
     return exercise ? [{ ...s, exercise }] : []
   })
+}
+
+/** Short drops the last two exercises and never goes past 3 sets. Long adds a set to each. */
+export function shape<T extends { sets: number }>(slots: T[], length: Train['length']): T[] {
+  if (length === 'long') return slots.map((s) => ({ ...s, sets: s.sets + 1 }))
+  if (length === 'short') return slots.slice(0, Math.max(3, slots.length - 2)).map((s) => ({ ...s, sets: Math.min(3, s.sets) }))
+  return slots
 }
 
 /** Rough session length: about 45 seconds a set, its rest, and two minutes to change stations. */

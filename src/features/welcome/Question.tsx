@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { lastWeight, ACTIVITY, ageFrom, feet, GOAL, split, thisYear, type Targets } from '../../lib/targets.ts'
 import type { Profile, State } from '../../lib/schema.ts'
-import { getState } from '../../lib/store.ts'
+import { body, fromBody, metric } from '../../lib/units.ts'
+import { getState, setState } from '../../lib/store.ts'
 import { Dial } from '../../ui/Dial.tsx'
 import { Field, Note } from '../../ui/kit.tsx'
+import { Segmented } from '../../ui/Segmented.tsx'
 import { Choices, Shell } from './Shell.tsx'
 
 export type Ask = 'name' | 'body' | 'age' | 'height' | 'weight' | 'activity' | 'goal' | 'target'
@@ -31,7 +33,7 @@ export function Question(p: Props) {
   if (ask === 'body')
     return (
       <Shell title="Which body is yours?" text="It changes how many calories you burn." next={null} onBack={onBack}>
-        <Choices label="Body" options={BODY} value={d.body} onPick={(body) => onAnswer({ body })} />
+        <Choices label="Body" options={BODY} value={d.body} onPick={(x) => onAnswer({ body: x })} />
       </Shell>
     )
   if (ask === 'activity')
@@ -76,21 +78,44 @@ const DIALS = {
   height: { title: 'How tall are you?', label: 'Height', unit: '', min: 48, max: 90, step: 1, major: 12, say: feet, mark: everyFoot },
   weight: { title: 'What do you weigh?', label: 'Weight', unit: 'lb', min: 70, max: 450, step: 1, major: 5 },
 }
-function Turn({ ask, d, onAnswer, onBack }: Props & { ask: keyof typeof DIALS }) {
-  const { title, ...dial } = DIALS[ask]
-  const [n, setN] = useState(() =>
-    ask === 'age'
-      ? d.born
-        ? ageFrom(d.born)
-        : 20
-      : ask === 'height'
-        ? (d.height ?? 68)
-        : (d.weight ?? lastWeight(getState().days) ?? 160),
-  )
-  const save = () => onAnswer(ask === 'age' ? { born: thisYear() - n } : { [ask]: n })
+const METRIC = {
+  age: DIALS.age,
+  height: { title: DIALS.height.title, label: 'Height', unit: 'cm', min: 120, max: 230, step: 1, major: 10 },
+  weight: { title: DIALS.weight.title, label: 'Weight', unit: 'kg', min: 30, max: 205, step: 0.5, major: 5 },
+}
+type Measure = keyof typeof DIALS
+/** What the dial starts on, in the units on screen. */
+function begin(ask: Measure, d: Draft): number {
+  if (ask === 'age') return d.born ? ageFrom(d.born) : 20
+  if (ask === 'height') return Math.round((d.height ?? 68) * (metric() ? 2.54 : 1))
+  return body(d.weight ?? lastWeight(getState().days) ?? 160)
+}
+function Turn({ ask, d, onAnswer, onBack }: Props & { ask: Measure }) {
+  const cm = metric()
+  const [n, setN] = useState(() => begin(ask, d))
+  const { title, ...dial } = (cm ? METRIC : DIALS)[ask]
+  const save = () =>
+    onAnswer(ask === 'age' ? { born: thisYear() - n } : ask === 'height' ? { height: cm ? n / 2.54 : n } : { weight: fromBody(n) })
+  const units = (to: 'us' | 'metric') => {
+    setState((s) => ({ look: { ...s.look, units: to } }))
+    setN(begin(ask, d))
+  }
   return (
     <Shell title={title} next="Save" onNext={save} onBack={onBack}>
-      <Dial big {...dial} value={n} start={n} onSet={setN} />
+      <Dial key={String(cm)} big {...dial} value={n} start={n} onSet={setN} />
+      {ask !== 'age' && (
+        <div className="mx-auto mt-6 w-60">
+          <Segmented
+            label="Units"
+            value={cm ? 'metric' : 'us'}
+            onChange={units}
+            options={[
+              { value: 'us', label: ask === 'height' ? 'Feet' : 'Pounds' },
+              { value: 'metric', label: ask === 'height' ? 'Centimeters' : 'Kilos' },
+            ]}
+          />
+        </div>
+      )}
     </Shell>
   )
 }

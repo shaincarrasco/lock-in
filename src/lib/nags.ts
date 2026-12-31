@@ -29,7 +29,7 @@ export function missing(s: State, day: Day, min: number): Missing[] {
   const log = s.days[day] ?? {}
   const out: Missing[] = []
   const add = (id: NagId, short: string, text = short) => {
-    if (!s.nag.off.includes(id)) out.push({ id, short, text })
+    if (!s.nag.off.includes(id) && !s.parts.off.includes(id)) out.push({ id, short, text })
   }
 
   const plan = planFor(day, s)

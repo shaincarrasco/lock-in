@@ -36,13 +36,13 @@ export function IconButton({ label, className, ...p }: ComponentProps<'button'> 
 export function Page({ title, action, children, back }: { title: string; action?: ReactNode; children: ReactNode; back?: boolean }) {
   return (
     <div className="mx-auto max-w-xl px-5 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+112px)]">
-      <header className="mb-5 flex min-h-11 items-center justify-between gap-3">
+      <header className="mb-5 flex min-h-11 flex-wrap items-center justify-between gap-3">
         {back && (
           <IconButton label="Back to today" onClick={() => go('today')}>
             <ChevronLeft size={23} />
           </IconButton>
         )}
-        <h1 tabIndex={-1} className="wide min-w-0 flex-1 text-large font-extrabold">
+        <h1 tabIndex={-1} className="wide min-w-min flex-1 text-large font-extrabold">
           {title}
         </h1>
         {action}

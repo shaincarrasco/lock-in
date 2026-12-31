@@ -178,6 +178,7 @@ test('erasing everything also removes the account', async ({ page }) => {
   await next(page, 'I saved it')
   await page.goto('#/today')
   await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: /^Your data/ }).click()
   await next(page, 'Erase everything')
   await next(page, 'Tap again to erase it here and online')
   await next(page, 'Log in')

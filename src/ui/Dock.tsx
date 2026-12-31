@@ -3,9 +3,10 @@
  * Changed for phones: a finger can slide along the dock to pick a section, labels
  * always show, and a strip of tape glides to the section you are in.
  */
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { useRef, useState, type ComponentType, type PointerEvent } from 'react'
 import { cn } from './cn.ts'
+import { useStill } from './hooks.ts'
 
 export type DockItem = { id: string; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }>; badge?: number }
 
@@ -26,7 +27,7 @@ function Item({
   onPick: () => void
 }) {
   const ref = useRef<HTMLButtonElement>(null)
-  const still = useReducedMotion()
+  const still = useStill()
   const distance = useTransform(x, (v) => {
     const r = ref.current?.getBoundingClientRect()
     return r ? v - (r.left + r.width / 2) : Infinity

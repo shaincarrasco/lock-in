@@ -3,9 +3,12 @@ import { today } from '../../lib/dates.ts'
 import type { Profile, State } from '../../lib/schema.ts'
 import { setState, updateDay, useStore } from '../../lib/store.ts'
 import { ACTIVITY, ageFrom, feet, GOAL, lastWeight, targets, thisYear, whole } from '../../lib/targets.ts'
+import { body as toBody, fromBody, lb, metric } from '../../lib/units.ts'
 import { Button, Field, Note, Page, Select } from '../../ui/kit.tsx'
 
 const HEIGHTS = Array.from({ length: 43 }, (_, i) => 48 + i)
+const CM = Array.from({ length: 111 }, (_, i) => 120 + i)
+const tall = (inches: number) => Math.round(metric() ? inches * 2.54 : inches)
 const start = (): Profile => ({ name: '', born: null, height: null, activity: null, goal: null })
 
 /** Every stat from the walk-through on one page. Each one saves as you change it. */
@@ -41,19 +44,25 @@ export function YouPage() {
         />
         <div className="grid grid-cols-2 gap-3">
           <Field
-            key={`w${weight}`}
-            label="Weight (lb)"
+            key={`w${weight}${lb()}`}
+            label={`Weight (${lb()})`}
             type="number"
             inputMode="decimal"
             step="any"
-            defaultValue={weight}
-            onBlur={number(50, 1000, (n) => n !== weight && updateDay(today(), (d) => ({ ...d, weight: n })))}
+            defaultValue={weight && toBody(weight)}
+            onBlur={number(metric() ? 23 : 50, metric() ? 450 : 1000, (n) => {
+              if (!weight || n !== toBody(weight)) updateDay(today(), (d) => ({ ...d, weight: fromBody(n) }))
+            })}
           />
-          <Select label="Height" value={p.height ? Math.round(p.height) : ''} onChange={(e) => save({ height: Number(e.target.value) })}>
+          <Select
+            label="Height"
+            value={p.height ? tall(p.height) : ''}
+            onChange={(e) => save({ height: metric() ? Number(e.target.value) / 2.54 : Number(e.target.value) })}
+          >
             {!p.height && <option value="">Add</option>}
-            {HEIGHTS.map((h) => (
+            {(metric() ? CM : HEIGHTS).map((h) => (
               <option key={h} value={h}>
-                {feet(h)}
+                {metric() ? `${h} cm` : feet(h)}
               </option>
             ))}
           </Select>

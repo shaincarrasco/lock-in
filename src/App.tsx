@@ -42,6 +42,8 @@ export function App() {
   const route = useRoute()
   const day = useToday()
   const theme = useStore((s) => s.theme)
+  const look = useStore((s) => s.look)
+  const tabsOff = useStore((s) => s.tabsOff)
   const due = useStore((s) => dueSoon(s.tasks, day))
   const welcomed = useStore((s) => s.welcomed)
   const failed = useSaveFailed()
@@ -62,6 +64,13 @@ export function App() {
     return () => dark.removeEventListener('change', apply)
   }, [theme])
 
+  useEffect(() => {
+    const { dataset } = document.documentElement
+    dataset.color = look.color
+    dataset.text = look.text
+    dataset.still = String(look.still)
+  }, [look])
+
   // Ask the browser not to clear this data when space runs low.
   useEffect(() => void navigator.storage?.persist?.().catch(() => {}), [])
 
@@ -78,7 +87,7 @@ export function App() {
 
   const Current = PAGES[section]
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={look.still ? 'always' : 'user'}>
       {/* The iPhone clock is white in the installed app, so it always gets slate behind it. */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-[55] h-[env(safe-area-inset-top)] bg-[#090c0f]" />
       {failed && (
@@ -113,7 +122,7 @@ export function App() {
                 { id: 'food', label: 'Food', icon: UtensilsCrossed },
                 { id: 'study', label: 'Study', icon: BookOpen, badge: due },
                 { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-              ]}
+              ].filter((x) => !tabsOff.includes(x.id))}
             />
           )}
         </>

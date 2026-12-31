@@ -1,3 +1,5 @@
+import { getState } from '../../lib/store.ts'
+
 let ctx: AudioContext | null = null
 
 /** Browsers only allow sound after a tap, so this runs when a workout starts and on each set. */
@@ -12,6 +14,7 @@ export function armBeep(): void {
   }
 }
 export function beep(): void {
+  if (!getState().train.sound) return
   if ('vibrate' in navigator) navigator.vibrate([120, 60, 120])
   if (!ctx || ctx.state !== 'running') return
   for (const [i, hz] of [660, 880].entries()) {

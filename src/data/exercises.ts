@@ -60,6 +60,8 @@ export type Slot =
   | 'leg-curl'
   | 'calves'
   | 'core'
+  /** Added by hand. Not part of any plan. */
+  | 'own'
 
 export type Exercise = {
   id: string
@@ -685,9 +687,31 @@ export const EXERCISES: Exercise[] = [
 ]
 
 const byId = new Map(EXERCISES.map((e) => [e.id, e]))
+/** Exercises people added themselves. The store fills this in whenever they change. */
+let own = new Map<string, Exercise>()
+export function setOwnMoves(list: { id: string; name: string; main: string; load: Exercise['load'] }[]): void {
+  own = new Map(
+    list.map((m) => [
+      m.id,
+      {
+        id: m.id,
+        name: m.name,
+        slot: 'own',
+        needs: [],
+        main: m.main in MUSCLE_NAMES ? [m.main as Muscle] : [],
+        also: [],
+        step: 5,
+        start: m.load === 'added' ? 0 : 20,
+        load: m.load,
+        perGym: false,
+        cue: 'Your own exercise.',
+      },
+    ]),
+  )
+}
 export const exerciseById = (id: string): Exercise => {
-  const e = byId.get(id)
+  const e = byId.get(id) ?? own.get(id)
   if (!e) throw new Error(`Unknown exercise: ${id}`)
   return e
 }
-export const isExercise = (id: string): boolean => byId.has(id)
+export const isExercise = (id: string): boolean => byId.has(id) || own.has(id)

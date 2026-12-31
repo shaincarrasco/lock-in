@@ -1,9 +1,10 @@
 import { equipmentAt, gymById, type EquipmentChecks } from '../data/gyms.ts'
 import { exerciseById, type Muscle, type Slot } from '../data/exercises.ts'
-import { buildWorkout, FOCUS_MUSCLES, FOCUSES, optionsFor, TEMPLATE, type Focus, type Variant } from '../data/plan.ts'
+import { buildWorkout, shape, FOCUS_MUSCLES, FOCUSES, optionsFor, TEMPLATE, type Focus, type Variant } from '../data/plan.ts'
 import { weekday, weekOf, type Day } from './dates.ts'
 import { capped, historyFor, nextSet } from './progression.ts'
-import type { CalendarEvent, Entry, Session, State } from './schema.ts'
+import { fit } from './units.ts'
+import type { CalendarEvent, Entry, Session, State, Train } from './schema.ts'
 
 /** A and B take turns, whatever day it is, so a missed session never breaks the plan. */
 export function nextVariant(sessions: Session[], focus: Focus): Variant {
@@ -41,7 +42,7 @@ export function makeEntry(
     lo,
     hi,
     rest: slot.rest,
-    weight: n.weight,
+    weight: fit(n.weight, exerciseById(exercise).step),
     target: n.target,
     done: [],
   }
@@ -71,6 +72,7 @@ export function startSession(
   now: number,
   sessions: Session[],
   checks: EquipmentChecks,
+  length: Train['length'] = 'normal',
 ): Session {
   const variant = nextVariant(sessions, focus)
   return {
@@ -81,7 +83,9 @@ export function startSession(
     variant,
     startedAt: now,
     endedAt: null,
-    entries: buildWorkout(focus, variant, equipmentAt(gym, checks)).map((p) => makeEntry(p.exercise.id, p, sessions, gym, day)),
+    entries: shape(buildWorkout(focus, variant, equipmentAt(gym, checks)), length).map((p) =>
+      makeEntry(p.exercise.id, p, sessions, gym, day),
+    ),
   }
 }
 
@@ -94,7 +98,7 @@ export function moveSession(session: Session, gym: string, sessions: Session[], 
   const moved = gym !== session.gym
   const plan = buildWorkout(session.focus, session.variant, equipment).map((p) => ({ slot: p.slot as string, exercise: p.exercise }))
   const can = (e: Entry) => exerciseById(e.exercise).needs.every((n) => equipment.has(n))
-  const stays = (e: Entry) => e.done.length > 0 || (!moved && can(e))
+  const stays = (e: Entry) => e.done.length > 0 || e.slot === 'own' || (!moved && can(e))
   const used = new Set(session.entries.filter(stays).map((e) => e.exercise))
   const entries = session.entries.flatMap((e) => {
     if (stays(e)) return [e]

@@ -1,5 +1,7 @@
+import { useReducedMotion } from 'motion/react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { today, type Day } from '../lib/dates.ts'
+import { useStore } from '../lib/store.ts'
 
 /** Re-renders on a beat, and right away when the phone wakes up. */
 export function useNow(every: number, on = true): number {
@@ -28,4 +30,9 @@ const subscribe = (l: () => void) => {
 export const useRoute = (): string => useSyncExternalStore(subscribe, () => location.hash.replace(/^#\/?/, '').split('?')[0] || 'today')
 export const go = (route: string): void => {
   location.hash = `/${route}`
+}
+/** Less movement, because the phone asks for it or because it is set in the app. */
+export function useStill(): boolean {
+  const phone = useReducedMotion()
+  return useStore((s) => s.look.still) || !!phone
 }

@@ -2,7 +2,9 @@
 
 Workouts, food, study, calendar and your day, on your phone. Most things take one tap.
 
-**Two ways to use it.** Simple shows one thing at a time, and you can pick any other. Everything puts the whole day on one scroll. Switch at the top of Today.
+**Two ways to use it.** Simple shows one thing at a time, and you can pick any other. Full puts the whole day on one scroll. Switch at the top of Today.
+
+**Make it yours.** In Settings: theme, color, text size, pounds or kilos, what Today shows and in what order, and which sections sit in the app bar. Log workouts with a number pad, one button or a checklist. Change the length, the rest and your week, or add your own exercises.
 
 **Gym.** Pick where you are and the workout changes to what that gym has, for the same muscles. The weight is already set. Type how many reps you did and it saves. A body shows what you are working.
 
