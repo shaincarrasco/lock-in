@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+    <title>Lock: privacy</title>
+    <style>
+      body {
+        margin: 0;
+        background: #090c0f;
+        color: #f4f2eb;
+        font:
+          17px/1.55 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 48px 20px 80px;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.1;
+      }
+      h2 {
+        margin-top: 32px;
+        font-size: 20px;
+      }
+      a {
+        color: #8db4f5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>What Lock knows about you</h1>
+      <p>January 1, 2027</p>
+      <p>
+        Lock has no ads and no tracking, and your data is never sold. Everything you log is saved on your phone. That is all, unless you
+        make an account.
+      </p>
+      <h2>With an account</h2>
+      <p>
+        Your log is copied to our server so you can open it on another device. It includes what you chose to enter, such as workouts, food,
+        weight, sleep and your calendar. It is stored encrypted. Your phone number is stored as a keyed hash, not as a number anyone can
+        read. Whoever runs the server holds the keys, so they could open a log. The server also keeps a record of login tries, to stop
+        guessing. It runs on Neon, in the United States.
+      </p>
+      <h2>Camera and videos</h2>
+      <p>Form checks and push-up counting happen on your phone. Those pictures and videos are never saved or sent by Lock.</p>
+      <h2>Food photos</h2>
+      <p>
+        Only if you add your own Anthropic key: a food photo is sent to Anthropic to estimate what is in it, under
+        <a href="https://www.anthropic.com/legal/commercial-terms">their terms</a>.
+      </p>
+      <h2>Blocked apps</h2>
+      <p>
+        In the iPhone app, Apple's Screen Time does the blocking. Apple does not tell Lock which apps you picked, and nothing about it
+        leaves your phone. On the website, the private link only knows the times when apps should wait.
+      </p>
+      <h2>Delete it</h2>
+      <p>Open Settings, Your data, Erase everything. That deletes your phone's copy and your account right away.</p>
+      <h2>Questions</h2>
+      <p>Write on <a href="https://github.com/shaincarrasco/lock-in/issues">GitHub</a>.</p>
+    </main>
+  </body>
+</html>
