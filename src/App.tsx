@@ -91,7 +91,7 @@ export function App() {
   }, [route])
   // The welcome screens share an address with Today, which still has to open at the top.
   useLayoutEffect(() => {
-    window.scrollTo(0, 0)
+    if (welcomed) window.scrollTo(0, 0)
   }, [welcomed])
 
   const Current = PAGES[section]
