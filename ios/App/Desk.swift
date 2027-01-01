@@ -16,6 +16,7 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
     func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
         guard message.frameInfo.securityOrigin.protocol == Files.scheme, let ask = message.body as? [String: Any] else { return (nil, "no") }
         await handle(ask)
+        if ask["act"] as? String == "status" { await look() }
         return (await status(), nil)
     }
 
@@ -24,7 +25,7 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
         case "waits":
             let list = (ask["list"] as? [[Double]] ?? []).prefix(8)
             Gate.plan.waits = list.filter { $0.count == 2 && $0[0] < $0[1] }
-            follow()
+            await settle()
         case "block": await turn(ask["on"] as? Bool ?? false)
         case "pick": await pick()
         case "nags": await nag(ask["list"] as? [[String: Any]] ?? [])
@@ -37,12 +38,30 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
         }
     }
 
-    private var allowed: Bool { AuthorizationCenter.shared.authorizationStatus == .approved }
+    /// What iOS said last about Screen Time. Asking can stall for a minute, so it never happens on the main thread, and only once at a time.
+    @ObservationIgnored private var access: AuthorizationStatus?
+    @ObservationIgnored private var looking: Task<AuthorizationStatus, Never>?
+    private var allowed: Bool { access == .approved }
+
+    private func look() async {
+        let task = looking ?? Task.detached { AuthorizationCenter.shared.authorizationStatus }
+        looking = task
+        access = await task.value
+        looking = nil
+    }
+    private func settle() async {
+        if access == nil { await look() }
+        follow()
+    }
 
     private func turn(_ on: Bool) async {
         why = nil
+        await look()
         if on, !allowed {
-            do { try await AuthorizationCenter.shared.requestAuthorization(for: .individual) } catch {
+            do {
+                try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+                access = .approved
+            } catch {
                 if case FamilyControlsError.authorizationCanceled = error { why = nil } else {
                     why = "Your phone did not allow this. Screen Time has to be on, and a child's phone needs a parent to allow it."
                 }
@@ -60,6 +79,7 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
     }
 
     private func pick() async {
+        if access == nil { await look() }
         guard allowed, waiting == nil else { return }
         picked = Gate.picked
         picking = true
@@ -95,7 +115,7 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
         case .denied: "no"
         default: "yes"
         }
-        let screen = switch AuthorizationCenter.shared.authorizationStatus {
+        let screen = switch access {
         case .approved: "yes"
         case .denied: "no"
         default: "unasked"
@@ -113,7 +133,10 @@ final class Desk: NSObject, WKScriptMessageHandlerWithReply {
     /// Back in front: old reminders go, and someone who came from a locked app lands on the page about it.
     func awake() {
         bell.removeAllDeliveredNotifications()
-        follow()
+        Task {
+            await look()
+            follow()
+        }
         let knocked = Gate.knocked.map { $0.timeIntervalSinceNow > -120 } ?? false
         if knocked { Gate.knocked = nil }
         web?.evaluateJavaScript("\(knocked ? "location.hash='/first';" : "")window.dispatchEvent(new Event('lock-awake'))")
