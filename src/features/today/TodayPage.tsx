@@ -10,6 +10,7 @@ import { Segmented } from '../../ui/Segmented.tsx'
 import { SettingsSheet } from '../settings/SettingsSheet.tsx'
 import { Full } from './Full.tsx'
 import { Simple } from './Simple.tsx'
+import { Unused } from './Unused.tsx'
 import { WeekStrip } from './WeekStrip.tsx'
 
 export function TodayPage() {
@@ -57,6 +58,7 @@ export function TodayPage() {
       <Line day={day} today={today} />
       <WeekStrip day={day} today={today} onPick={pick} />
       {mode === 'simple' ? <Simple key={day} day={day} today={today} /> : <Full key={day} day={day} today={today} onPick={pick} />}
+      {day === today && <Unused today={today} />}
       {mode === 'simple' && (
         <Button
           look="soft"

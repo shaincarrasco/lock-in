@@ -15,7 +15,7 @@
     "e2e": "playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run guard && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e",
+    "check": "npm run guard && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run build:ios && npm run e2e",
     "shots": "node scripts/shoot.mjs",
     "guard": "node scripts/guard.mjs"
   },

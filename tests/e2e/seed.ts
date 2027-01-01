@@ -39,7 +39,7 @@ const day = (n: number) => {
 }
 const at = (n: number, h: number) => NOW.getTime() + n * 86_400_000 + (h - 13) * 3_600_000
 
-function seed(theme: string, mode: string) {
+export function seed(theme: string, mode: string) {
   const entry = (exercise: string, slot: string, weight: number, reps: number[], n: number) => ({
     exercise,
     slot,

@@ -56,11 +56,13 @@ export function Simple({ day, today }: { day: Day; today: Day }) {
             onClick={() => go(now ? 'food' : `food?day=${day}`)}
           />
         )}
-        <Line
-          name="Water"
-          value={log.water ? `${water(log.water)} of ${water(s.goals.water)} ${drink()}` : ''}
-          onClick={() => setSheet('water')}
-        />
+        {on('water') && (
+          <Line
+            name="Water"
+            value={log.water ? `${water(log.water)} of ${water(s.goals.water)} ${drink()}` : ''}
+            onClick={() => setSheet('water')}
+          />
+        )}
         {(on('sleep') || on('weight')) && <Line name="Sleep" value={log.sleep ? `${log.sleep} h` : ''} onClick={() => setSheet('sleep')} />}
         {on('study') && s.courses.length > 0 && (
           <Line name="Study" value={studied ? duration(studied) : ''} onClick={now ? () => go('study') : undefined} />

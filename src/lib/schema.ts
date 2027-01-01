@@ -167,7 +167,11 @@ export const StateSchema = z.object({
   look: LookSchema,
   train: TrainSchema,
   /** The parts of Today: their order, and which ones are off. */
-  parts: z.object({ order: z.array(text(20)), off: z.array(text(20)) }),
+  parts: z.object({
+    order: z.array(text(20)),
+    off: z.array(text(20)),
+    /** When it last offered to hide unused ones. */ asked: day.optional(),
+  }),
   /** Sections left out of the app bar. */
   tabsOff: z.array(text(20)),
   moves: z.array(OwnMoveSchema),
