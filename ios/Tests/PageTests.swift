@@ -1,5 +1,3 @@
-import FamilyControls
-import UserNotifications
 import WebKit
 import XCTest
 @testable import Lock
@@ -35,17 +33,6 @@ final class PageTests: XCTestCase {
     func testFoodTableLoadsAndMissingFilesSayso() async throws {
         let said = try await run("return [(await fetch('/data/usda.json')).ok, (await fetch('/../Info.plist')).status, (await fetch('/nope')).status].join()") as? String
         XCTAssertEqual(said, "true,404,404")
-    }
-    func testTiming() async throws {
-        let clock = ContinuousClock()
-        let a = clock.measure { _ = AuthorizationCenter.shared.authorizationStatus }
-        let b = clock.measure { _ = Gate.picked }
-        let c = await clock.measure { _ = await UNUserNotificationCenter.current().notificationSettings() }
-        let d = clock.measure { _ = Desk() }
-        let e = await clock.measure { _ = await UNUserNotificationCenter.current().pendingNotificationRequests() }
-        print("TIMING screen \(a) picked \(b) bell \(c) desk \(d) pending \(e)")
-        let said = try await run("const t = performance.now(); await webkit.messageHandlers.lock.postMessage({ act: 'status' }); return performance.now() - t")
-        print("TIMING ask \(said ?? 0)")
     }
     func testSwiftAnswers() async throws {
         let said = try await run("return Object.keys(await webkit.messageHandlers.lock.postMessage({ act: 'status' })).sort().join()") as? String
