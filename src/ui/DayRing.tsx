@@ -77,7 +77,7 @@ export function DayRing({
             return (
               <text
                 key={m}
-                className="short:hidden"
+                className="@max-[12rem]:hidden"
                 x={x}
                 y={Number(y) + 4}
                 textAnchor="middle"

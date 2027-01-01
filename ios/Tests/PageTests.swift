@@ -10,10 +10,12 @@ final class PageTests: XCTestCase {
     private func run(_ js: String) async throws -> Any? {
         let view = WebPage.make(Desk())
         view.load(URLRequest(url: Files.start))
-        for _ in 0 ..< 100 {
+        var drawn = false
+        for _ in 0 ..< 600 {
             try await Task.sleep(for: .milliseconds(100))
-            if (try? await view.evaluateJavaScript("!!document.querySelector('main, [data-hold]')")) as? Bool == true { break }
+            if (try? await view.evaluateJavaScript("!!document.querySelector('main, [data-hold]')")) as? Bool == true { drawn = true; break }
         }
+        XCTAssertTrue(drawn, "The page never showed up")
         return try await view.callAsyncJavaScript(js, contentWorld: .page)
     }
 

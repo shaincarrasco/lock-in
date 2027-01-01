@@ -220,8 +220,13 @@ function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: numbe
   const sets = s.active?.entries.reduce((t, e) => t + e.done.length, 0)
   return (
     <>
-      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-60 short:w-32">
-        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-40 short:h-22" />
+      {/* The dial takes the room that is left, so Start always clears the app bar. */}
+      <DayRing
+        now={min}
+        events={eventsOn(s.events, day)}
+        className="@container mx-auto w-[clamp(8rem,100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-36rem,15rem)]"
+      >
+        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-[67cqw]" />
       </DayRing>
       <h2 className="wide mt-2 text-center text-[3.25rem] leading-none font-extrabold short:mt-0 short:text-[2.5rem]">
         {FOCUS_INFO[focus].name}
