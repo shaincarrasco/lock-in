@@ -33,6 +33,8 @@ Slash commands: `/feature`, `/look`, `/add-exercise`, `/add-gym`, `/ship`.
 - `src/data/push.ts` holds the lines that motivate, `src/lib/push.ts` picks one. Facts come from the person's own log. No borrowed quotes, nothing about how a body looks, nothing that praises eating less.
 - `src/lib/gate.ts` says when Instagram and TikTok wait. The server only gets times, and the private link only ever answers `wait` or `open`. When anything is unclear it is open. Push-ups earn minutes: `earn()` moves the start of the wait, so it locks again with no new message to the server.
 - `src/lib/form` checks a lift from a video, on the phone: `pose.ts` finds the joints, `measure.ts` the reps, `lifts.ts` holds each lift's checks with sources, `judge.ts` puts it together. The model sits in `public/pose` and is only downloaded on first use. Say what it cannot see; half turned is never "wrong". `count.ts` counts push-ups live from the camera, whose pictures are never kept.
+- `ios/` is the iPhone app around this page; read `ios/README.md`. `src/lib/native.ts` is all the two say to each other, and `inApp` is true there. Words about blocking use `THEM`. The website must work the same without it.
+- `unused()` in `src/lib/layout.ts` offers to hide parts nobody touched for two weeks. A new part that logs something needs a line in `lastUse`.
 - Settings is a list of pages in `src/features/settings/parts`. A choice someone may want to make goes there.
 - `src/lib/account.ts` talks to the server, `src/lib/merge.ts` puts two devices together. A new list in the saved data needs a line in `LISTS` there.
 - `sender/accounts.mjs` is all the account rules. `sender/schema.sql` is the database. Try a change to it on a Neon branch first.

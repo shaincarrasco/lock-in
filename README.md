@@ -63,7 +63,7 @@ npm run dev
 npm run check
 ```
 
-Needs Node 22. `CLAUDE.md` has the design rules and how the code is laid out. Pushing to `main` tests and publishes to GitHub Pages.
+Needs Node 22. The iPhone app is in [ios](ios/README.md). `CLAUDE.md` has the design rules and how the code is laid out. Pushing to `main` tests and publishes to GitHub Pages.
 
 ## Credits
 
