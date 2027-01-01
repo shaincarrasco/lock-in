@@ -210,10 +210,13 @@ test('you: change a stat, and the calorie goal follows only when asked', async (
 })
 
 test('skipping the walk-through keeps everything on the phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 })
   await open(page, { seeded: false, fresh: true })
   await next(page, 'Use it without an account')
   await next(page, 'Open the app')
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  // On a small phone the walk-through scrolls. Today still opens at the top.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
 })
