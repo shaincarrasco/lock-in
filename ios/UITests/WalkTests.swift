@@ -28,6 +28,7 @@ final class WalkTests: XCTestCase {
 
         // Closed and opened again, it still knows.
         app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 30))
         app.launch()
         XCTAssertTrue(gym.waitForExistence(timeout: 60))
         gym.tap()

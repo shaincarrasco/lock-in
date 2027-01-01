@@ -220,8 +220,8 @@ function WorkoutNow({ day, state: s, min }: { day: Day; state: State; min: numbe
   const sets = s.active?.entries.reduce((t, e) => t + e.done.length, 0)
   return (
     <>
-      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-60 short:w-36">
-        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-40 short:h-24" />
+      <DayRing now={min} events={eventsOn(s.events, day)} className="mx-auto w-60 short:w-32">
+        <BodyMap main={MUSCLES[focus]} also={NONE} side={bestSide(MUSCLES[focus])} className="h-40 short:h-22" />
       </DayRing>
       <h2 className="wide mt-2 text-center text-[3.25rem] leading-none font-extrabold short:mt-0 short:text-[2.5rem]">
         {FOCUS_INFO[focus].name}

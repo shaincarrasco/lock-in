@@ -30,7 +30,7 @@ export function Sheet({
         <Drawer.Overlay className="fixed inset-0 z-40 bg-[rgb(12_15_18/0.5)]" />
         <Drawer.Content
           {...(!hint && { 'aria-describedby': undefined })}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-sheet border-t border-line bg-bg text-ink outline-none"
+          className="fixed sides bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-xl flex-col rounded-t-sheet border-t border-line bg-bg text-ink outline-none"
         >
           <div aria-hidden className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-ink-3/40" />
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-3 pb-3">

@@ -23,14 +23,21 @@ jobs:
       - name: Build and test
         run: |
           set -o pipefail
-          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone")) | select(.name | contains("Duo") | not)] | last | .udid')
           xcodebuild test -project ios/Lock.xcodeproj -scheme Lock -destination "id=$id" -resultBundlePath out.xcresult \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > build.log 2>&1 || { grep -E "error:|failed|Assertion" build.log | sort -u | head -60; exit 1; }
           grep -E 'TIMING' build.log || true
           grep -E "Test Case.*(passed|failed)|warning: .*ios/" build.log | sort -u
+      - name: The foldable
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | .value[] | select(.name | contains("Duo"))] | last | .udid')
+          xcodebuild test -project ios/Lock.xcodeproj -scheme Lock -destination "id=$id" -only-testing:LockUITests -resultBundlePath duo.xcresult CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= > duo.log 2>&1 || grep -E "error:" duo.log
+          xcrun xcresulttool export attachments --path duo.xcresult --output-path pictures2 || true
+          cd pictures2; for f in *.png; do mkdir -p ../pictures; mv "$f" "../pictures/duo-$f"; done
       - name: Keep the pictures
         if: always()
-        run: xcrun xcresulttool export attachments --path out.xcresult --output-path pictures || true
+        run: xcrun xcresulttool export attachments --path out.xcresult --output-path pictures1 && mkdir -p pictures && mv pictures1/*.png pictures/ || true
       - name: Show the pictures
         if: always()
         run: |

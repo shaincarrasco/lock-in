@@ -119,6 +119,10 @@
   font-size: 117%;
 }
 /* A phone inside Safari's bars, or a small phone. */
+@utility sides {
+  right: env(safe-area-inset-right);
+  left: env(safe-area-inset-left);
+}
 @custom-variant short (@media (max-height: 760px));
 /* The same, with bigger text. Room for the essentials only. */
 @custom-variant tight {
@@ -179,8 +183,11 @@
     background: var(--bg);
     -webkit-text-size-adjust: 100%;
   }
+  /* The foldable iPhone keeps its clock down one side, and any iPhone on its side has a notch there. */
   body {
     margin: 0;
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
     background: var(--bg);
     color: var(--ink);
     font: 450 var(--text-body) / var(--text-body--line-height) var(--font-sans);

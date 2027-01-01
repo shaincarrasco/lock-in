@@ -89,16 +89,22 @@ export function App() {
   useLayoutEffect(() => {
     window.scrollTo(0, scroll.current[route] ?? 0)
   }, [route])
+  // The welcome screens share an address with Today, which still has to open at the top.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [welcomed])
 
   const Current = PAGES[section]
   return (
     <MotionConfig reducedMotion={look.still ? 'always' : 'user'}>
       {/* The iPhone clock is white in the installed app, so it always gets slate behind it. */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-[55] h-[env(safe-area-inset-top)] bg-[#090c0f]" />
+      <div aria-hidden className="fixed inset-y-0 left-0 z-[55] w-[env(safe-area-inset-left)] bg-[#090c0f]" />
+      <div aria-hidden className="fixed inset-y-0 right-0 z-[55] w-[env(safe-area-inset-right)] bg-[#090c0f]" />
       {failed && (
         <p
           role="alert"
-          className="fixed inset-x-0 top-0 z-[60] bg-bad px-5 pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5 text-center text-sub font-semibold text-bg"
+          className="fixed sides top-0 z-[60] bg-bad px-5 pt-[calc(env(safe-area-inset-top)+10px)] pb-2.5 text-center text-sub font-semibold text-bg"
         >
           This phone is out of space, so new logs are not being saved. Save a backup in Settings.
         </p>

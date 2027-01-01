@@ -83,7 +83,7 @@ export function Dock({ items, current, onPick }: { items: DockItem[]; current: s
   return (
     <nav
       aria-label="Sections"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,calc(env(safe-area-inset-bottom)-10px))]"
+      className="pointer-events-none fixed sides bottom-0 z-30 flex justify-center px-3 pb-[max(10px,calc(env(safe-area-inset-bottom)-10px))]"
     >
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-bg to-transparent" />
       <div
