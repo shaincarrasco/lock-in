@@ -81,12 +81,16 @@ export function BlockPage() {
                 Add <b>Get Contents of URL</b> and paste this link.
               </Step>
               <Step n={3}>
-                Add <b>If</b>. Set it to: Contents of URL, <b>contains</b>, <b>wait</b>.
+                Add <b>Text</b>. Tap inside the box and pick <b>Contents of URL</b> from the row above the keyboard.
               </Step>
-              <Step n={4} copy={{ label: 'Copy this page', text: HERE }}>
-                Inside the If, add <b>Open URLs</b> and paste this one.
+              <Step n={4}>
+                Add <b>If</b>. Make it read: If <b>Text</b> <b>contains</b> <b>wait</b>. Tap the middle word to change it. No contains in
+                the list? Then the first word is not Text. Hold it, tap Clear, and pick Text.
               </Step>
-              <Step n={5}>Save it and make sure it is turned on. The first time, tap Allow.</Step>
+              <Step n={5} copy={{ label: 'Copy this page', text: HERE }}>
+                Add <b>Open URLs</b> and paste this one. Drag it between <b>If</b> and <b>Otherwise</b>. Leave Otherwise empty.
+              </Step>
+              <Step n={6}>Save it and make sure it is turned on. The first time, tap Allow.</Step>
             </ol>
             <Button look="soft" className="mt-3 w-full" onClick={() => void (location.href = 'shortcuts://')}>
               Open Shortcuts
