@@ -75,7 +75,8 @@ function account() {
   handle ??= accounts({ query: database(env), env })
   return handle
 }
-const ORIGINS = [new URL(env.APP_URL).origin, 'http://localhost:4317']
+/** The website, the copy on a Mac, and the page inside the iPhone app. */
+const ORIGINS = [new URL(env.APP_URL).origin, 'http://localhost:4317', 'lock-app://localhost']
 
 /** What the iPhone asks when Instagram opens. One word back. Anything broken says open. */
 async function onGate(request, key) {

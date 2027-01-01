@@ -45,6 +45,12 @@ enum Gate {
         set { write(newValue, "knocked") }
     }
 
+    /// The wake-up that was asked for last, so the same one is not asked for twice.
+    private static var planned: Date? {
+        get { read("planned") }
+        set { write(newValue, "planned") }
+    }
+
     /// Makes the phone match the plan right now. Safe to call as often as anything happens.
     static func apply(_ now: Date = .now) {
         let picked = picked
@@ -75,8 +81,9 @@ enum Gate {
             repeats: false,
             warningTime: DateComponents(minute: 15, second: 55)
         )
-        guard center.schedule(for: .again)?.intervalStart != schedule.intervalStart else { return }
+        guard planned != again || !center.activities.contains(.again) else { return }
         try center.startMonitoring(.again, during: schedule)
+        planned = again
     }
 
     private static func read<T: Decodable>(_ name: String) -> T? {
