@@ -4,6 +4,7 @@ import { gateKnows, syncNow } from '../../lib/account.ts'
 import { clock, timeOf, today } from '../../lib/dates.ts'
 import { DOWNLOAD } from '../../lib/form/pose.ts'
 import { earn, openUntil } from '../../lib/gate.ts'
+import { inApp, tellWaits, THEM, useBlocking } from '../../lib/native.ts'
 import { updateDay, useStore } from '../../lib/store.ts'
 import { useNow } from '../../ui/hooks.ts'
 import { Button, IconButton, Note } from '../../ui/kit.tsx'
@@ -14,7 +15,7 @@ import { TouchCount } from './TouchCount.tsx'
 const leave = () => (history.length > 1 ? history.back() : (location.hash = '/today'))
 type Step = 'pick' | 'camera' | 'touch' | 'done'
 
-/** One push-up opens Instagram and TikTok for one minute, for a day when that is all someone will do. */
+/** One push-up opens the apps that wait for one minute, for a day when that is all someone will do. */
 export function PushupPage() {
   const [step, setStep] = useState<Step>('pick')
   const [reps, setReps] = useState(0)
@@ -81,7 +82,7 @@ function Pick({ onPick }: { onPick: (how: 'camera' | 'touch') => void }) {
       <div className="flex flex-1 flex-col justify-center py-8">
         <p className="wide text-[2.75rem] leading-[1.05] font-extrabold text-balance">1 push-up, 1 minute.</p>
         <p className="mt-4 max-w-[34ch] text-ink-2 text-pretty">
-          Do one for every minute you want. Instagram and TikTok open right after, then wait again.
+          Do one for every minute you want. {THEM} open right after, then wait again.
         </p>
         {until && <p className="mt-4 font-semibold">Open until {clock(timeOf(until))}. New ones are added.</p>}
       </div>
@@ -103,10 +104,14 @@ function Pick({ onPick }: { onPick: (how: 'camera' | 'touch') => void }) {
 /** Says it is open only once the server knows, because that is what the iPhone asks. */
 function Done({ reps, onMore }: { reps: number; onMore: () => void }) {
   const now = useNow(1000)
-  const gate = useStore((s) => !!s.gate)
+  const gate = useBlocking()
   const until = useStore((s) => openUntil(s, now))
   const [sent, setSent] = useState<'sending' | 'yes' | 'no'>('sending')
-  const send = useCallback(() => syncNow().then(() => setSent(gateKnows() ? 'yes' : 'no')), [])
+  // The iPhone app opens them by itself. The website has to tell the server.
+  const send = useCallback(
+    () => (inApp ? tellWaits().then(() => setSent('yes')) : syncNow().then(() => setSent(gateKnows() ? 'yes' : 'no'))),
+    [],
+  )
   useEffect(() => {
     if (!gate) return
     void send()

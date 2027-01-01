@@ -25,3 +25,6 @@ dist-ssr
 shots
 test-results
 playwright-report
+dist-ios
+ios/Lock.xcodeproj
+ios/Generated

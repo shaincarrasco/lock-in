@@ -1,0 +1,122 @@
+# XcodeGen turns this into Lock.xcodeproj. Run `npm run ios`, never edit the project by hand.
+name: Lock
+options:
+  bundleIdPrefix: io.github.shaincarrasco
+  deploymentTarget: { iOS: '17.0' }
+  createIntermediateGroups: true
+settings:
+  base:
+    # The Team ID from developer.apple.com, 10 letters and numbers. Not a secret. Also settable in Xcode.
+    DEVELOPMENT_TEAM: ${LOCK_TEAM}
+    LOCK_ID: io.github.shaincarrasco.lock
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '1'
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1'
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targetTemplates:
+  Extension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: ${target_name}
+    entitlements:
+      path: Generated/${target_name}.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(LOCK_ID)]
+targets:
+  Lock:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      - { path: ../dist-ios, type: folder, buildPhase: resources, name: web }
+    dependencies:
+      - target: Monitor
+      - target: Shield
+      - target: Action
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Generated/Lock.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups: [group.$(LOCK_ID)]
+    info:
+      path: Generated/Lock.plist
+      properties:
+        CFBundleDisplayName: Lock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LockGroup: group.$(LOCK_ID)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: { UIColorName: Slate }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        NSCameraUsageDescription: Counts your push-ups, films a lift to check your form, and takes photos of food. Lift videos never leave your phone.
+        NSMicrophoneUsageDescription: Only used when you film a lift with the camera. The sound is never used.
+  Monitor:
+    templates: [Extension]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID).monitor } }
+    info:
+      path: Generated/Monitor.plist
+      properties:
+        CFBundleDisplayName: Lock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LockGroup: group.$(LOCK_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Monitor
+  Shield:
+    templates: [Extension]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID).shield } }
+    info:
+      path: Generated/Shield.plist
+      properties:
+        CFBundleDisplayName: Lock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LockGroup: group.$(LOCK_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Shield
+  Action:
+    templates: [Extension]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID).action } }
+    info:
+      path: Generated/Action.plist
+      properties:
+        CFBundleDisplayName: Lock
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LockGroup: group.$(LOCK_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Action
+  LockTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies: [{ target: Lock }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID).tests } }
+  LockUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Lock }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: $(LOCK_ID).uitests } }
+schemes:
+  Lock:
+    build: { targets: { Lock: all, LockTests: [test], LockUITests: [test] } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [LockTests, LockUITests] }
+    archive: { config: Release }

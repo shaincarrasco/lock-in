@@ -4,6 +4,7 @@ import { FOCUS_INFO } from '../../data/plan.ts'
 import { syncNow } from '../../lib/account.ts'
 import { clock, timeOf } from '../../lib/dates.ts'
 import { openUntil } from '../../lib/gate.ts'
+import { inApp, THEM, useBlocking } from '../../lib/native.ts'
 import { push } from '../../lib/push.ts'
 import { useStore } from '../../lib/store.ts'
 import { planFor } from '../../lib/training.ts'
@@ -20,7 +21,8 @@ import { AtHome } from '../today/workout.tsx'
 export function FirstPage() {
   const day = useToday()
   const s = useStore((x) => x)
-  const known = s.welcomed
+  const blocking = useBlocking()
+  const known = s.welcomed || inApp
   const plan = planFor(day, s)
   const free = known && !s.active && (!plan.focus || !!plan.done || !!s.days[day]?.off || !!plan.event?.optional)
   const now = useNow(5000)
@@ -40,7 +42,7 @@ export function FirstPage() {
           {open
             ? 'Go back and open the app again. It can take a few seconds.'
             : known
-              ? 'Instagram and TikTok open again when it is saved.'
+              ? `${THEM} open again when it is saved.`
               : 'Instagram and TikTok open again when your workout is saved. Open Lock from your Home Screen, or log in here to do it on this page.'}
         </p>
         {!open && <p className="mt-6 max-w-[30ch] text-title font-semibold text-pretty">{push(s, day, 'workout')}</p>}
@@ -51,7 +53,7 @@ export function FirstPage() {
             <Play size={20} fill="currentColor" aria-hidden />
             {s.active ? 'Resume' : `Start ${FOCUS_INFO[focus].name.toLowerCase()}`}
           </Button>
-          {s.gate && (
+          {blocking && (
             <Button look="soft" className="mt-2 w-full" onClick={() => go('pushups')}>
               {until ? 'Do more push-ups' : 'Do push-ups instead'}
             </Button>

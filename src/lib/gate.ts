@@ -2,13 +2,18 @@ import { addDays, fromDay, toDay } from './dates.ts'
 import type { DayLog, State } from './schema.ts'
 import { planFor } from './training.ts'
 
+/** The iPhone app blocks by itself and says here whether it is on. null is the website, where the link decides. */
+let app: boolean | null = null
+export const setBlocking = (on: boolean | null): void => void (app = on)
+export const blocking = (s: State): boolean => app ?? !!s.gate
+
 /**
  * The times when Instagram and TikTok wait, as [from, to] in milliseconds. This is all the server ever gets: no
  * exercises, no plan, no reasons. A rest day, an optional workout, a day off and a finished workout all mean no wait.
  * It only reaches a week ahead, so a phone that stops opening Lock is not blocked for good.
  */
-export function waits(s: State, now: number): [number, number][] {
-  if (!s.gate || s.parts.off.includes('workout')) return []
+export function waits(s: State, now: number, on = blocking(s)): [number, number][] {
+  if (!on || s.parts.off.includes('workout')) return []
   const out: [number, number][] = []
   const first = toDay(new Date(now))
   for (let i = 0; i < 7; i++) {

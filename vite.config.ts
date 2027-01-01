@@ -16,53 +16,55 @@ const engine: Plugin = {
       res.end(readFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${file}`))
     })
   },
-  writeBundle() {
-    mkdirSync('dist/pose', { recursive: true })
-    for (const f of ENGINE) copyFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${f}`, `dist/pose/${f}`)
+  writeBundle({ dir }) {
+    mkdirSync(`${dir}/pose`, { recursive: true })
+    for (const f of ENGINE) copyFileSync(`node_modules/@mediapipe/tasks-vision/wasm/${f}`, `${dir}/pose/${f}`)
   },
 }
 
-export default defineConfig({
-  base: '/lock-in/',
+// `--mode ios` is the same page for inside the iPhone app. It carries every file, so it needs no service worker.
+export default defineConfig(({ mode }) => ({
+  base: mode === 'ios' ? '/' : '/lock-in/',
   plugins: [
     react(),
     tailwindcss(),
     engine,
-    VitePWA({
-      // src/lib/update.ts registers it and decides when to switch.
-      injectRegister: false,
-      registerType: 'prompt',
-      includeAssets: ['lock.svg', 'lock-180.png'],
-      manifest: {
-        name: 'Lock',
-        short_name: 'Lock',
-        description: 'Workouts, food, study and your day, tracked in a tap.',
-        display: 'standalone',
-        background_color: '#090c0f',
-        theme_color: '#090c0f',
-        icons: [
-          { src: 'lock-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'lock-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'lock-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-        ],
-      },
-      // The gym is in a basement: everything, food table included, works offline.
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
-        globIgnores: ['pose/**'],
-        runtimeCaching: [
-          {
-            urlPattern: ({ url }) => url.pathname.includes('/lock-in/pose/'),
-            handler: 'CacheFirst',
-            options: { cacheName: 'form-check-1', cacheableResponse: { statuses: [200] } },
-          },
-        ],
-        maximumFileSizeToCacheInBytes: 4_000_000,
-        skipWaiting: true,
-        clientsClaim: true,
-        importScripts: ['worker.js'],
-      },
-    }),
+    mode !== 'ios' &&
+      VitePWA({
+        // src/lib/update.ts registers it and decides when to switch.
+        injectRegister: false,
+        registerType: 'prompt',
+        includeAssets: ['lock.svg', 'lock-180.png'],
+        manifest: {
+          name: 'Lock',
+          short_name: 'Lock',
+          description: 'Workouts, food, study and your day, tracked in a tap.',
+          display: 'standalone',
+          background_color: '#090c0f',
+          theme_color: '#090c0f',
+          icons: [
+            { src: 'lock-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'lock-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'lock-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        // The gym is in a basement: everything, food table included, works offline.
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+          globIgnores: ['pose/**'],
+          runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.pathname.includes('/lock-in/pose/'),
+              handler: 'CacheFirst',
+              options: { cacheName: 'form-check-1', cacheableResponse: { statuses: [200] } },
+            },
+          ],
+          maximumFileSizeToCacheInBytes: 4_000_000,
+          skipWaiting: true,
+          clientsClaim: true,
+          importScripts: ['worker.js'],
+        },
+      }),
   ],
-  build: { target: 'safari16.4' },
-})
+  build: { target: 'safari16.4', outDir: mode === 'ios' ? 'dist-ios' : 'dist' },
+}))

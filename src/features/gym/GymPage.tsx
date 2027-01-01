@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { equipmentAt, gymById } from '../../data/gyms.ts'
 import { buildWorkout, shape, estimateMinutes, FOCUS_INFO, FOCUSES, type Focus } from '../../data/plan.ts'
 import { clock, relativeDay, weekOf } from '../../lib/dates.ts'
+import { inApp, THEM, useBlocking } from '../../lib/native.ts'
 import type { Session } from '../../lib/schema.ts'
 import { setState, useStore } from '../../lib/store.ts'
 import { makeEntry, musclesOf, nextVariant, planFor } from '../../lib/training.ts'
@@ -22,6 +23,7 @@ import { PastSheet } from './PastSheet.tsx'
 export function GymPage() {
   const day = useToday()
   const state = useStore((s) => s)
+  const blocking = useBlocking()
   const plan = planFor(day, state)
   const [picked, setPicked] = useState<Focus | null>(null)
   const [gyms, setGyms] = useState(false)
@@ -153,7 +155,13 @@ export function GymPage() {
         <Row
           lead={<Lock size={21} aria-hidden className="text-rope-ink" />}
           title="Workout first"
-          detail={state.gate ? 'Instagram and TikTok wait for it' : 'Make Instagram and TikTok wait for it'}
+          detail={
+            blocking
+              ? `${THEM} wait for it`
+              : inApp
+                ? 'Lock the apps that eat your day until it is done'
+                : 'Make Instagram and TikTok wait for it'
+          }
           chevron
           onClick={() => go('block')}
         />

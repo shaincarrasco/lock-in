@@ -3,8 +3,10 @@ import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { closeGate, gateLink, openGate, useAccount, why } from '../../lib/account.ts'
 import { waits } from '../../lib/gate.ts'
+import { inApp } from '../../lib/native.ts'
 import { useStore } from '../../lib/store.ts'
 import { go } from '../../ui/hooks.ts'
+import { AppBlock } from './AppBlock.tsx'
 import { Button, List, Note, Page, Row, Section, Switch } from '../../ui/kit.tsx'
 
 const HERE = `${location.origin}${import.meta.env.BASE_URL}#/first`
@@ -15,7 +17,9 @@ const copy = (text: string) =>
   )
 
 /** Instagram and TikTok wait until the workout is done. The iPhone asks Lock each time one of them opens. */
-export function BlockPage() {
+export const BlockPage = () => (inApp ? <AppBlock /> : <LinkBlock />)
+
+function LinkBlock() {
   const account = useAccount()
   const s = useStore((x) => x)
   const [busy, setBusy] = useState(false)
@@ -29,7 +33,7 @@ export function BlockPage() {
   }
   const signedIn = account && !account.out
   const [now] = useState(Date.now)
-  const waiting = waits(s, now).some(([from, to]) => from <= now && now < to)
+  const waiting = waits(s, now, true).some(([from, to]) => from <= now && now < to)
 
   return (
     <Page title="Workout first" back>

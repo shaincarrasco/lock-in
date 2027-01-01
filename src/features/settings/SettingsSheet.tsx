@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAccount } from '../../lib/account.ts'
 import { getKey } from '../../lib/foodphoto.ts'
+import { inApp, THEM, useBlocking } from '../../lib/native.ts'
 import { showPhone } from '../../lib/phone.ts'
 import { useStore } from '../../lib/store.ts'
 import { whole } from '../../lib/targets.ts'
@@ -37,7 +38,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 /** A short list. Each line opens its own page in the same sheet. */
 function Body({ onClose }: { onClose: () => void }) {
   const profile = useStore((s) => s.profile)
-  const blocking = useStore((s) => !!s.gate)
+  const blocking = useBlocking()
   const [page, setPage] = useState<Page | null>(null)
   const [importing, setImporting] = useState(false)
   const account = useAccount()
@@ -69,7 +70,13 @@ function Body({ onClose }: { onClose: () => void }) {
             <List className="mt-3">
               <Row
                 title="Workout first"
-                detail={blocking ? 'Instagram and TikTok wait' : 'Make Instagram and TikTok wait for it'}
+                detail={
+                  blocking
+                    ? `${THEM} wait`
+                    : inApp
+                      ? 'Lock the apps that eat your day until it is done'
+                      : 'Make Instagram and TikTok wait for it'
+                }
                 chevron
                 onClick={() => go('block')}
               />

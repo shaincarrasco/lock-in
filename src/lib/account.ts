@@ -140,7 +140,7 @@ export const gateLink = (key: string): string => `${URL.replace('/account/', '/g
 /** Turns the wait on, or gives it a new link. The old link stops working. */
 export async function openGate(): Promise<void> {
   const s = { ...getState(), gate: { key: '' } }
-  const { key } = await call('gate', { waits: waits(s, Date.now()), fresh: true }, read()?.token)
+  const { key } = await call('gate', { waits: waits(s, Date.now(), true), fresh: true }, read()?.token)
   setState(() => ({ gate: { key: key! } }))
 }
 export async function closeGate(): Promise<void> {
@@ -151,7 +151,7 @@ export async function closeGate(): Promise<void> {
 async function tellGate(a: Account) {
   const s = getState()
   if (!s.gate) return
-  const list = JSON.stringify(waits(s, Date.now()))
+  const list = JSON.stringify(waits(s, Date.now(), true))
   if (a.told === list && Date.now() - (a.toldAt ?? 0) < 3_600_000) return
   await call('gate', { waits: JSON.parse(list) as unknown }, a.token)
   const now = read()
@@ -159,7 +159,7 @@ async function tellGate(a: Account) {
 }
 
 /** True once the server has the answer that fits this phone's log. */
-export const gateKnows = (): boolean => read()?.told === JSON.stringify(waits(getState(), Date.now()))
+export const gateKnows = (): boolean => read()?.told === JSON.stringify(waits(getState(), Date.now(), !!getState().gate))
 
 /** Clears this phone. The account keeps everything that was synced. */
 function clear() {

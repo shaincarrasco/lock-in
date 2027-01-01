@@ -1,3 +1,5 @@
+import { inApp } from './native.ts'
+
 /**
  * Gets the newest version without asking. A phone keeps the app open for days, so it looks again each time it wakes,
  * and starts over with the new version at a moment when nothing is being typed, picked or trained.
@@ -8,7 +10,7 @@ const busy = () =>
   !!document.activeElement?.matches('input, textarea, select')
 
 export function startUpdates(): void {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  if (inApp || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
   const sw = navigator.serviceWorker
   let fresh = false
   const tryNow = () => {

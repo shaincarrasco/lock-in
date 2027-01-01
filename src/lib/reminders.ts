@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { toDay } from './dates.ts'
-import { missing, planNags, type Nag } from './nags.ts'
+import { missing, planNags, thin, type Nag } from './nags.ts'
+import { inApp, tell as ask } from './native.ts'
 import type { State } from './schema.ts'
 import { getState, onChange, setState } from './store.ts'
 import { fromB64, seal } from './webpush.ts'
@@ -46,7 +47,8 @@ export function getSender(): Sender | null {
 export const saveSender = (code: string): void => localStorage.setItem(KEY, code.trim())
 export const forgetSender = (): void => localStorage.removeItem(KEY)
 
-export const canPush = (): boolean => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+/** The iPhone app sends its own, with no sender and no code. Everywhere else they come through the sender. */
+export const canPush = (): boolean => !inApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
 const message = (n: Pick<Nag, 'title' | 'body' | 'count'>) =>
   JSON.stringify({
@@ -87,8 +89,16 @@ async function call(method: 'PUT' | 'DELETE', body?: unknown): Promise<void> {
 
 let run = 0
 let sent = ''
+async function sendHere(): Promise<void> {
+  const nags = getState().nag.on ? planNags(getState(), Date.now()) : []
+  const { notify } = await ask('nags', { list: thin(nags) })
+  if (!getState().nag.on) return tell({ state: 'off' })
+  if (notify !== 'yes') return tell({ state: 'failed', why: 'Notifications are blocked. Allow them for Lock in your phone settings.' })
+  tell({ state: 'on', ...(nags[0] && { next: nags[0].at }) })
+}
 /** Gives the sender the new plan. Only the latest call counts. */
 async function send(test = false): Promise<void> {
+  if (inApp) return sendHere()
   const mine = ++run
   if (!getState().nag.on || !getSender() || !canPush()) return
   const nags = planNags(getState(), Date.now())
@@ -116,6 +126,13 @@ async function send(test = false): Promise<void> {
 
 /** Must run straight from a tap, or iPhone will not ask for permission. */
 export async function turnOn(): Promise<string | null> {
+  if (inApp) {
+    if ((await ask('notify')).notify !== 'yes')
+      return 'Notifications are blocked. Allow them for Lock in your phone settings, then try again.'
+    setState((s) => ({ nag: { ...s.nag, on: true } }))
+    await send()
+    return null
+  }
   const sender = getSender()
   if (!sender || !canPush()) return 'Open Lock from its Home Screen icon to turn these on.'
   if ((await Notification.requestPermission()) !== 'granted')
@@ -136,6 +153,7 @@ export async function turnOff(): Promise<void> {
   run++
   sent = ''
   tell({ state: 'off' })
+  if (inApp) return sendHere()
   // Without a subscription nothing can arrive, even if the sender cannot be told right now.
   const sub = canPush() ? await subscription() : null
   await Promise.allSettled([sub?.unsubscribe(), call('DELETE')])
@@ -148,6 +166,7 @@ const count = (s: State) => {
 /** Opening the app clears what piled up. The icon keeps showing how much is left. */
 async function tidy() {
   if (!getState().nag.on) return
+  if (inApp) return void ask('badge', { count: count(getState()) })
   if (navigator.setAppBadge) void navigator.setAppBadge(count(getState())).catch(() => {})
   if (!canPush() || document.visibilityState !== 'visible') return
   for (const n of await (await navigator.serviceWorker.ready).getNotifications()) n.close()

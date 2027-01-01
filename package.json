@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:ios": "tsc -b && vite build --mode ios",
+    "ios": "npm run build:ios && LOCK_TEAM=${LOCK_TEAM:-} xcodegen generate --spec ios/project.yml",
     "lint": "oxlint --deny-warnings",
     "preview": "vite preview",
     "typecheck": "tsc -b",

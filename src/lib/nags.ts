@@ -113,6 +113,17 @@ export function planNags(s: State, now: number, days = 7): Nag[] {
   const until = openUntil(s, now)
   // Only when something locks at that moment: not after the workout, and not at midnight.
   if (until && waits(s, now).some(([start]) => start === until))
-    out.push({ at: until, title: 'Your minutes are up', body: 'Instagram and TikTok wait again. More push-ups, or the workout?', count: 1 })
+    out.push({ at: until, title: 'Your minutes are up', body: 'The apps wait again. More push-ups, or the workout?', count: 1 })
   return out.sort((a, b) => a.at - b.at)
+}
+
+/**
+ * An iPhone app may only have 64 notifications waiting. The closest ones matter most, so most go there, and the rest
+ * are spread over the days after, for someone who does not open the app.
+ */
+export function thin(nags: Nag[], most = 60, close = 40): Nag[] {
+  if (nags.length <= most) return nags
+  const later = nags.slice(close)
+  const room = most - close
+  return [...nags.slice(0, close), ...Array.from({ length: room }, (_, i) => later[Math.floor((i * later.length) / room)]!)]
 }

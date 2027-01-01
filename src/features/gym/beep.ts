@@ -1,3 +1,4 @@
+import { inApp, tell } from '../../lib/native.ts'
 import { getState } from '../../lib/store.ts'
 
 let ctx: AudioContext | null = null
@@ -15,6 +16,7 @@ export function armBeep(): void {
 }
 export function beep(): void {
   if (!getState().train.sound) return
+  if (inApp) void tell('buzz')
   if ('vibrate' in navigator) navigator.vibrate([120, 60, 120])
   if (!ctx || ctx.state !== 'running') return
   for (const [i, hz] of [660, 880].entries()) {
