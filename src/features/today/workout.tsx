@@ -8,6 +8,7 @@ import { clock, today, type Day } from '../../lib/dates.ts'
 import type { State } from '../../lib/schema.ts'
 import { updateDay, useStore } from '../../lib/store.ts'
 import { nextVariant, soreClash, type TodayPlan } from '../../lib/training.ts'
+import { go } from '../../ui/hooks.ts'
 import { Button, List, Row } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { begin, restFor } from '../gym/actions.ts'
@@ -26,7 +27,7 @@ export const takeOff = (off: boolean): void =>
 /** The same muscles without a gym. One tap on a place starts it. */
 export function AtHome({ focus, className }: { focus: Focus; className?: string }) {
   const [open, setOpen] = useState(false)
-  const { sessions, checks, train } = useStore((s) => s)
+  const { sessions, checks, train, gate } = useStore((s) => s)
   const last = [...sessions].reverse().find((x) => HOMES.some((h) => h.id === x.gym))?.gym
   const homes = [...HOMES].sort((a, b) => Number(b.id === last) - Number(a.id === last))
   const name = FOCUS_INFO[focus].name.toLowerCase()
@@ -62,6 +63,11 @@ export function AtHome({ focus, className }: { focus: Focus; className?: string 
             />
           ))}
         </List>
+        {gate && (
+          <Button look="soft" className="mt-3 w-full" onClick={() => go('pushups')}>
+            Do push-ups for minutes
+          </Button>
+        )}
         <Button
           look="plain"
           className="mt-2 w-full"

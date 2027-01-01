@@ -1,5 +1,5 @@
 import { addDays, fromDay, toDay } from './dates.ts'
-import type { State } from './schema.ts'
+import type { DayLog, State } from './schema.ts'
 import { planFor } from './training.ts'
 
 /**
@@ -19,7 +19,21 @@ export function waits(s: State, now: number): [number, number][] {
     from.setHours(4, 0, 0, 0)
     const to = fromDay(addDays(day, 1))
     to.setHours(0, 0, 0, 0)
-    out.push([from.getTime(), to.getTime()])
+    // Minutes earned with push-ups move the start, so it locks again without anyone telling the server.
+    const start = Math.max(from.getTime(), s.days[day]?.pushups?.until ?? 0)
+    if (start < to.getTime()) out.push([start, to.getTime()])
   }
   return out
+}
+
+export const MINUTE = 60_000
+/** One push-up is one minute. Minutes run on the clock from now, or are added to what is still left. */
+export const earn = (log: DayLog, reps: number, now: number): DayLog => ({
+  ...log,
+  pushups: { count: (log.pushups?.count ?? 0) + reps, until: Math.max(now, log.pushups?.until ?? 0) + reps * MINUTE },
+})
+/** When the earned minutes end, or null when none are left. */
+export function openUntil(s: State, now: number): number | null {
+  const until = s.days[toDay(new Date(now))]?.pushups?.until ?? 0
+  return until > now ? until : null
 }

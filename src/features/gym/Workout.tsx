@@ -7,7 +7,7 @@ import type { Session } from '../../lib/schema.ts'
 import { useStore } from '../../lib/store.ts'
 import { entryDone } from '../../lib/training.ts'
 import { cn } from '../../ui/cn.ts'
-import { go, useNow } from '../../ui/hooks.ts'
+import { go, useNow, useWakeLock } from '../../ui/hooks.ts'
 import { Button, IconButton } from '../../ui/kit.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { discard, finish, undoSet } from './actions.ts'
@@ -29,25 +29,6 @@ function NoWorkout() {
     if (location.hash.startsWith('#/workout')) go('today')
   }, [])
   return null
-}
-
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null
-    const get = () => {
-      if (document.visibilityState === 'visible')
-        navigator.wakeLock?.request('screen').then(
-          (l) => (lock = l),
-          () => {},
-        )
-    }
-    get()
-    document.addEventListener('visibilitychange', get)
-    return () => {
-      document.removeEventListener('visibilitychange', get)
-      void lock?.release()
-    }
-  }, [])
 }
 
 function Live({ session }: { session: Session }) {

@@ -10,7 +10,7 @@ Workouts, food, study, calendar and your day, on your phone. Most things take on
 
 **Motivation.** One line when you need it, for training, study, food, sleep and the rest. Pick kind, straight or tough, and add your own reason. Or turn it off.
 
-**Workout first.** Your iPhone can keep Instagram and TikTok shut until the workout is saved. It uses Apple's Shortcuts app, takes a few minutes to set up and needs a free account. Rest days and days off never lock.
+**Workout first.** Your iPhone can keep Instagram and TikTok shut until the workout is saved. It uses Apple's Shortcuts app, takes a few minutes to set up and needs a free account. Rest days and days off never lock. Or do push-ups: each one opens them for a minute, counted by the camera on your phone or by touch.
 
 **Form check.** Film a squat, deadlift, push-up, press, curl or pull-up from the side. Your phone counts the reps and says what to fix. The video never leaves the phone, and it is free. It cannot see everything, and it says so.
 

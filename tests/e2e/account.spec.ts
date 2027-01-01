@@ -306,6 +306,27 @@ test('Instagram waits until the workout is saved, and a day off opens it', async
   await page.clock.runFor(4000)
   await expect.poll(() => s.asks(key)).toBe('wait')
 
+  // Three push-ups, one of them a bounce that does not count, are two minutes. Then it waits again by itself.
+  await page.getByRole('button', { name: 'Do push-ups instead' }).click()
+  await page.getByRole('button', { name: 'Count by touch' }).click()
+  const spot = page.getByRole('button', { name: 'Count one push-up' })
+  await spot.click()
+  await spot.click()
+  await page.clock.runFor(1000)
+  await spot.click()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByText('2 push-ups, 2 minutes.')).toBeVisible()
+  await expect(page.getByText('Go open the app.')).toBeVisible()
+  s.time.now = await page.evaluate(() => Date.now())
+  expect(await s.asks(key)).toBe('open')
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([])
+  await page.clock.runFor(121_000)
+  s.time.now += 121_000
+  expect(await s.asks(key)).toBe('wait')
+  await expect(page.getByText('Time is up.')).toBeVisible()
+  await page.goto('#/first')
+  await expect(page.getByRole('heading', { name: 'Workout first.' })).toBeVisible()
+
   await page.getByRole('button', { name: /^Start/ }).click()
   await page.getByRole('button', { name: '8', exact: true }).click()
   await page.getByRole('button', { name: 'Finish' }).click()

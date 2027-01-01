@@ -222,6 +222,11 @@ for (const theme of ['dark', 'light'] as const)
     await check('Workout')
     await page.goto('#/first')
     await check('First')
+    await page.goto('#/pushups')
+    await check('Push-ups')
+    await page.getByRole('button', { name: 'Count by touch' }).click()
+    await check('Push-ups by touch')
+    await page.getByRole('button', { name: 'Back' }).click()
     await page.goto('#/form')
     await check('Form')
     await page.getByRole('button', { name: 'Squat' }).click()
@@ -241,7 +246,7 @@ test('nothing scrolls sideways, on a small phone or a tall one', async ({ page }
   await open(page)
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const name of ['today', 'gym', 'food', 'study', 'calendar', 'recover', 'form', 'block', 'first']) {
+    for (const name of ['today', 'gym', 'food', 'study', 'calendar', 'recover', 'form', 'block', 'first', 'pushups']) {
       await page.goto(`#/${name}`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${name} at ${width}`).toBeLessThanOrEqual(0)
     }

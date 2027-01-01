@@ -1,3 +1,4 @@
+import { openUntil, waits } from './gate.ts'
 import { FOCUS_INFO } from '../data/plan.ts'
 import { isSpot, routineFor } from '../data/recovery.ts'
 import { eventsOn } from './calendar.ts'
@@ -109,5 +110,9 @@ export function planNags(s: State, now: number, days = 7): Nag[] {
       out.push({ at, title: TITLES[n++ % TITLES.length]!(list.length), body: line ? `${said}. ${line}` : said, count: list.length })
     }
   }
-  return out
+  const until = openUntil(s, now)
+  // Only when something locks at that moment: not after the workout, and not at midnight.
+  if (until && waits(s, now).some(([start]) => start === until))
+    out.push({ at: until, title: 'Your minutes are up', body: 'Instagram and TikTok wait again. More push-ups, or the workout?', count: 1 })
+  return out.sort((a, b) => a.at - b.at)
 }

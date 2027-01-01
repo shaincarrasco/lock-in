@@ -36,3 +36,22 @@ export function useStill(): boolean {
   const phone = useReducedMotion()
   return useStore((s) => s.look.still) || !!phone
 }
+/** Keeps the screen on while this is shown. */
+export function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null
+    const get = () => {
+      if (document.visibilityState === 'visible')
+        navigator.wakeLock?.request('screen').then(
+          (l) => (lock = l),
+          () => {},
+        )
+    }
+    get()
+    document.addEventListener('visibilitychange', get)
+    return () => {
+      document.removeEventListener('visibilitychange', get)
+      void lock?.release()
+    }
+  }, [])
+}

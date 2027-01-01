@@ -70,6 +70,8 @@ export const EventSchema = z.object({
 export const DayLogSchema = z.object({
   /** Took the day off from training. */
   off: z.boolean().optional(),
+  /** Push-ups done to open Instagram and TikTok, and until when that lasts. */
+  pushups: z.object({ count: z.number().int().min(0).max(100_000), until: z.number() }).optional(),
   water: amount.optional(),
   sleep: z.number().min(0).max(24).optional(),
   weight: amount.optional(),

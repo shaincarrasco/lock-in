@@ -158,6 +158,9 @@ async function tellGate(a: Account) {
   if (now?.token === a.token) write({ ...now, told: list, toldAt: Date.now() })
 }
 
+/** True once the server has the answer that fits this phone's log. */
+export const gateKnows = (): boolean => read()?.told === JSON.stringify(waits(getState(), Date.now()))
+
 /** Clears this phone. The account keeps everything that was synced. */
 function clear() {
   if (getState().nag.on) void turnOff()

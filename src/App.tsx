@@ -6,6 +6,7 @@ import { BlockPage } from './features/block/BlockPage.tsx'
 import { FirstPage } from './features/block/FirstPage.tsx'
 import { CalendarPage } from './features/calendar/CalendarPage.tsx'
 import { FoodPage } from './features/food/FoodPage.tsx'
+import { PushupPage } from './features/block/PushupPage.tsx'
 import { FormPage } from './features/form/FormPage.tsx'
 import { GymPage } from './features/gym/GymPage.tsx'
 import { Workout } from './features/gym/Workout.tsx'
@@ -110,6 +111,8 @@ export function App() {
         <Workout />
       ) : route === 'form' ? (
         <FormPage />
+      ) : route === 'pushups' ? (
+        <PushupPage />
       ) : (
         <>
           <motion.main

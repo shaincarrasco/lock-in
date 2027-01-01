@@ -42,6 +42,18 @@ export async function getPose(): Promise<PoseLandmarker> {
   }
 }
 
+/** The model wants a clock that only goes up, across every video and the camera. */
+let clock = 0
+const tick = (ms: number) => (clock = Math.max(clock + 1, ms))
+const toFrame = (pose: PoseLandmarker, el: HTMLVideoElement, t: number, ms: number): Frame | null => {
+  const wide = el.videoWidth / el.videoHeight
+  const found = pose.detectForVideo(el, tick(ms)).landmarks[0]
+  return found ? { t, joints: found.map((p) => ({ x: p.x * wide, y: p.y, seen: p.visibility ?? 0 })) } : null
+}
+/** Finds the joints in what the camera shows right now. */
+export const look = (pose: PoseLandmarker, el: HTMLVideoElement): Frame | null =>
+  toFrame(pose, el, performance.now() / 1000, performance.now())
+
 const once = (el: HTMLVideoElement, what: 'seeked' | 'loadeddata', signal: AbortSignal) =>
   new Promise<void>((done, fail) => {
     const stop = AbortSignal.any([signal, AbortSignal.timeout(15_000)])
@@ -77,17 +89,14 @@ export async function track(
   const pose = await getPose()
   const length = Math.min(el.duration, LONGEST)
   const step = Math.max(1 / 12, length / MOST)
-  const wide = el.videoWidth / el.videoHeight
   const out: Frame[] = []
-  // The model wants a clock that only goes up, even across videos.
-  const base = performance.now()
+  const base = Math.max(clock + 1, performance.now())
   for (let t = 0; t < length; t += step) {
     signal.throwIfAborted()
     const arrived = once(el, 'seeked', signal)
     el.currentTime = Math.min(t, el.duration - 0.01)
     await arrived
-    const found = pose.detectForVideo(el, base + t * 1000).landmarks[0]
-    const frame = found ? { t, joints: found.map((p) => ({ x: p.x * wide, y: p.y, seen: p.visibility ?? 0 })) } : null
+    const frame = toFrame(pose, el, t, base + t * 1000)
     if (frame) out.push(frame)
     onFrame(Math.min(1, t / length), frame)
     // Lets the screen draw between frames.

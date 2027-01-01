@@ -62,6 +62,15 @@ export function BlockPage() {
       )}
       {signedIn && s.gate && (
         <>
+          <Section title="Or do push-ups">
+            <p className="text-ink-2 text-pretty">
+              One push-up opens both apps for one minute, on a day your workout is not done yet. The minutes run on the clock, in the app or
+              not. Your workout still counts as open.
+            </p>
+            <Button look="soft" className="mt-3 w-full" onClick={() => go('pushups')}>
+              Do push-ups
+            </Button>
+          </Section>
           <Section title="Set it up once">
             <ol className="divide-y divide-line rounded-card bg-surface">
               <Step n={1}>
@@ -87,6 +96,7 @@ export function BlockPage() {
           <Section title="Good to know">
             <ul className="flex list-disc flex-col gap-2 pl-5 text-sub text-ink-2">
               <li>It works on iPhone and iPad. The app shows for a moment before it closes.</li>
+              <li>It checks when you open the app. If your minutes end while you scroll, you can keep going until you leave.</li>
               <li>It cannot block Reels alone, so messages in Instagram wait too.</li>
               <li>With no signal, the apps open. After a workout in a dead zone, open Lock once you have signal.</li>
               <li>You can turn it off in Shortcuts. It is a wall you built, not a prison.</li>
